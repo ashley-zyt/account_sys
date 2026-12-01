@@ -305,3 +305,10 @@ every :day, at: '15:00' do
   runner 'ExternalStatsFetcher.pull'
 end
 
+# ==================== 简单版资源推送 ====================
+# 每周一 09:00 把指定账号的资源转存副本后推给简单版（每账号最多 20 条）
+set :output, "log/simple_push.log"
+every :monday, at: '09:00' do
+  runner 'SimplePushService.push_all'
+end
+

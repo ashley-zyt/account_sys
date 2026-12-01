@@ -1,19 +1,30 @@
 # 简单版资源推送服务：把已迁走账号对应的资源，转存副本后推送给简单版。
 # 转存只发生在「推送」这一步，不影响 account_sys 自身的资源入库/调度/清理逻辑。
 class SimplePushService
+  # 默认推送的账号（可用 ENV['SIMPLE_ACCOUNT_IDS'] 覆盖，逗号分隔）
+  DEFAULT_ACCOUNT_IDS = [62, 152, 529, 530, 536].freeze
+  # 每个账号每次推送的资源条数
+  PUSH_LIMIT = 20
+
   class << self
-    # 推送指定账号的待发布资源
+    # 推送默认账号（或 ENV 指定的账号），供定时任务调用
+    def push_all
+      raw = ENV['SIMPLE_ACCOUNT_IDS'].presence || DEFAULT_ACCOUNT_IDS.join(',')
+      ids = raw.split(',').map(&:to_i).reject(&:zero?)
+      push(account_ids: ids)
+    end
+
+    # 推送指定账号的待发布资源（每个账号最多 PUSH_LIMIT 条）
     # @param account_ids [Array<Integer>]
-    # @return [Hash] { pushed:, skipped:, errors: }
+    # @return [Hash] { pushed:, errors: }
     def push(account_ids:)
       token = SimpleApiClient.login
       raise "无法登录简单版（请配置 SIMPLE_BASE_URL/SIMPLE_EMAIL/SIMPLE_PASSWORD）" if token.blank?
 
-      summary = { pushed: 0, skipped: 0, errors: [] }
+      summary = { pushed: 0, errors: [] }
       Account.where(id: account_ids).find_each do |account|
         begin
-          r = push_account(account, token)
-          r[:pushed] ? summary[:pushed] += 1 : summary[:skipped] += 1
+          summary[:pushed] += push_account(account, token)
         rescue => e
           summary[:errors] << "account=#{account.id} #{e.message}"
         end
@@ -23,23 +34,30 @@ class SimplePushService
 
     private
 
+    # 推送单个账号的待发布资源，返回实际推送条数
     def push_account(account, token)
       task_model = account.task_model_for_work_type
-      Rails.logger.warn "[SimplePush] 账号 #{account.id} 无资源队列" and return { pushed: false } unless task_model
+      Rails.logger.warn "[SimplePush] 账号 #{account.id} 无资源队列" and return 0 unless task_model
 
-      # 拉取该账号 theme+platform 的 pending 资源（最旧优先，保持 FIFO）
-      task = task_model.where(status: :pending, theme: account.theme, platform: account.platform)
-                       .order(created_at: :asc).first
-      Rails.logger.warn "[SimplePush] 账号 #{account.id} 无待发布资源" and return { pushed: false } unless task
+      tasks = task_model.where(status: :pending, theme: account.theme, platform: account.platform)
+                        .order(created_at: :asc).limit(PUSH_LIMIT)
 
-      video_url = WorkMode.video_url_for(task)
-      Rails.logger.warn "[SimplePush] 资源 #{task.class.name}##{task.id} 无视频地址" and return { pushed: false } if video_url.blank?
+      pushed = 0
+      tasks.each do |task|
+        begin
+          video_url = WorkMode.video_url_for(task)
+          next if video_url.blank?
 
-      new_url = transfer_to_simple(video_url)
-      Rails.logger.warn "[SimplePush] 资源 #{task.class.name}##{task.id} 转存失败" and return { pushed: false } if new_url.blank?
+          new_url = transfer_to_simple(video_url)
+          next if new_url.blank?
 
-      post_resource(token, task, new_url)
-      { pushed: true }
+          post_resource(token, task, new_url)
+          pushed += 1
+        rescue => e
+          Rails.logger.error "[SimplePush] 资源 #{task.class.name}##{task.id} 推送异常: #{e.message}"
+        end
+      end
+      pushed
     end
 
     # 把视频从源 bucket 转存到 account-agic/simple/，返回香港签名 URL
