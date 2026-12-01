@@ -20,6 +20,7 @@ class OssTransfer
   HK_REGION   = 'cn-hongkong'.freeze
   HK_ENDPOINT = 'https://oss-cn-hongkong.aliyuncs.com'.freeze
   HK_PREFIX   = 'timeout'.freeze
+  SIMPLE_PREFIX = 'simple'.freeze
 
   # TWO 账号 bucket（凭证路由用：这些 bucket 用 TWO 凭证，其余用主账号）
   TWO_BUCKETS = %w[jianying-rd huasheng-ld notebooklm-ld].freeze
@@ -156,6 +157,38 @@ class OssTransfer
     hk_sign_url(dest_key, expires_seconds)
   rescue => e
     Rails.logger.error "[OssTransfer] 迁移香港失败 #{source_bucket}/#{source_key}: #{e.class} #{e.message}"
+    nil
+  end
+
+  # 转存到香港 account-agic/simple/ 目录（简单版专用，推送时复制副本，不影响源对象）。
+  # 幂等：目标已存在则直接返回签名 URL。
+  def self.move_to_simple(source_bucket, source_key, expires_seconds = SIGNED_URL_TTL)
+    return nil if source_bucket.blank? || source_key.blank?
+
+    key = source_key.to_s.sub(%r{^/}, '')
+    dest_key = "#{SIMPLE_PREFIX}/#{key}"
+
+    dst_bucket = hk_client.get_bucket(HK_BUCKET)
+    return hk_sign_url(dest_key, expires_seconds) if dst_bucket.object_exists?(dest_key)
+
+    src_id, src_secret = credentials_for(source_bucket)
+    src_client = oss_client(src_id, src_secret)
+    src_bucket_obj = src_client.get_bucket(source_bucket)
+
+    require 'tempfile'
+    tmp = Tempfile.new(['simple_transfer', '.bin'])
+    tmp_path = tmp.path
+    tmp.close
+    begin
+      src_bucket_obj.get_object(key, file: tmp_path)
+      dst_bucket.put_object(dest_key, file: tmp_path)
+    ensure
+      File.delete(tmp_path) if File.exist?(tmp_path)
+    end
+
+    hk_sign_url(dest_key, expires_seconds)
+  rescue => e
+    Rails.logger.error "[OssTransfer] 转存 simple 失败 #{source_bucket}/#{source_key}: #{e.class} #{e.message}"
     nil
   end
 
