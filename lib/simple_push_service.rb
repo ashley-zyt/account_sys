@@ -3,7 +3,7 @@
 # 转存只发生在「推送」这一步，不影响 account_sys 自身的资源入库/调度/清理逻辑。
 class SimplePushService
   # 默认推送的账号（可用 ENV['SIMPLE_ACCOUNT_IDS'] 覆盖，逗号分隔）
-  DEFAULT_ACCOUNT_IDS = [62, 152, 530, 536].freeze
+  DEFAULT_ACCOUNT_IDS = [62, 152, 207, 331, 341, 530, 536, 571, 762].freeze
   # 每个账号最多推送的源视频条数
   PUSH_LIMIT = 200
 
