@@ -110,7 +110,7 @@ module Api
               media_type: media_type,
               text: text,
               media_urls: media_urls,
-              title: title.presence || text.to_s.truncate(100),
+              title: title.presence,
               description: description.presence,
               status: account ? :waiting_publish : :pending,
               account_id: account&.id,

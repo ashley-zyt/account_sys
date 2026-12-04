@@ -83,9 +83,13 @@ module XPostPoller
     Rails.logger.error "[XPostPoller] 任务 #{task.class.name}##{task.id} 发布失败（media_id=#{xp.media_id}）：#{error_msg}"
   end
 
-  # 推文文案：title + 金融免责声明（与浏览器/第三方发布口径一致）
+  # 推文文案：优先用完整 text（传什么发什么，不截断），无 text 才回退 title；再追加金融免责声明
   def self.tweet_text(task)
-    text = task.title.to_s
+    text = if task.respond_to?(:text) && task.text.present?
+             task.text.to_s
+           else
+             task.title.to_s
+           end
     text = FinancialDisclaimer.append(text) if task.respond_to?(:theme) && FinancialDisclaimer.applies_to?(task.theme)
     text
   end
