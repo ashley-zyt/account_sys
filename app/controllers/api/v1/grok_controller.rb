@@ -6,12 +6,9 @@ class Api::V1::GrokController < ApplicationController
 
   # 获取Grok图片资源（一次只获取一个）
   def images
-    # 获取已使用的图片ID列表
-    used_image_ids = GrokTask.where.not(grok_image_id: nil).pluck(:grok_image_id)
-
-    # 获取未被使用的图片资源，按id升序排序，取第一个
+    # 获取「未做满 5 个平台」的图片：关联 grok_tasks 数量 < 5 的都可以再次取出
     grok_image = GrokImageResource.where(theme: "grok-古画")
-                  .where.not(id: used_image_ids)
+                  .where("(SELECT COUNT(*) FROM grok_tasks WHERE grok_tasks.grok_image_id = grok_image_resources.id) < 5")
                   .order(id: :desc)
                   .first
 
@@ -24,9 +21,9 @@ class Api::V1::GrokController < ApplicationController
       return
     end
 
-    # 获取对应主题的prompts
+    # 获取对应主题的prompt（只取一个）
     theme = Theme.find_by(name: grok_image.theme)
-    prompts = theme&.prompts_array.sample(5) || []
+    prompt = theme&.prompts_array.sample
 
     remark = theme&.remark.to_s
     resolution = if remark.include?('720')
@@ -40,7 +37,7 @@ class Api::V1::GrokController < ApplicationController
     data = {
       id: grok_image.id,
       image_url: grok_image.image_url,
-      prompts: prompts,
+      prompt: prompt,
       theme: grok_image.theme,
       resolution: resolution,
     }
