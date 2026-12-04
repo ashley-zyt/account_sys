@@ -126,11 +126,12 @@ class Admin::PostStatsController < Admin::BaseController
     # 生成 CSV 内容
     csv_data = CSV.generate(encoding: 'utf-8') do |csv|
       # 表头
-      csv << ['账号主题', '平台', '工作模式', '浏览器名称', '账号链接', '发文日期', '发文链接', '点赞数', '转发数', '评论数', '浏览数', '数据更新时间', '运营人员']
+      csv << ['账号ID', '账号主题', '平台', '工作模式', '浏览器名称', '账号链接', '发文日期', '发文链接', '点赞数', '转发数', '评论数', '浏览数', '数据更新时间', '运营人员']
       
       # 数据行
       post_stats.each do |stat|
         csv << [
+          stat.account&.id || '-',
           stat.account&.theme || '-',
           stat.account&.platform || '-',
           stat.account&.work_type || '-',
