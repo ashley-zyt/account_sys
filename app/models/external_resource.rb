@@ -2,16 +2,18 @@
 #
 # Table name: external_resources
 #
-#  id         :bigint           not null, primary key
-#  media_type :integer          default("image"), not null
-#  media_urls :text(65535)
-#  platforms  :text(65535)
-#  source     :string(255)      default("grok_bot"), not null
-#  status     :integer          default("pending"), not null
-#  text       :text(65535)
-#  theme      :string(255)      not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id          :bigint           not null, primary key
+#  description :text(65535)
+#  media_type  :integer          default("image"), not null
+#  media_urls  :text(65535)
+#  platforms   :text(65535)
+#  source      :string(255)      default("grok_bot"), not null
+#  status      :integer          default("pending"), not null
+#  text        :text(65535)
+#  theme       :string(255)      not null
+#  title       :string(255)
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
 #
 # Indexes
 #

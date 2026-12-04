@@ -4,6 +4,7 @@
 #
 #  id                   :bigint           not null, primary key
 #  actual_publish_time  :datetime
+#  description          :text(65535)
 #  error_msg            :text(65535)
 #  failure_count        :integer          default(0), not null
 #  immediate            :boolean          default(FALSE), not null
