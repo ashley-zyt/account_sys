@@ -76,7 +76,7 @@ class ExternalPublishTask < ApplicationRecord
   end
 
   def self.ransackable_attributes(auth_object = nil)
-    %w[id theme platform media_type status account_id browser_id task_uuid external_resource_id title created_at updated_at]
+    %w[id theme platform media_type status account_id browser_id task_uuid external_resource_id title description created_at updated_at]
   end
 
   def self.ransackable_associations(auth_object = nil)

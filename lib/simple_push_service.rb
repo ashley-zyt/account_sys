@@ -81,7 +81,7 @@ class SimplePushService
           source_video_id: "MoveVideo:#{video.id}",
           theme: core_theme,
           platform: account.platform.to_s,
-          title: video.try(:title).to_s,
+          title: ThemeConfig.random_title(video.theme).presence || core_theme.to_s,
           oss_url: oss_url
         }]
       }

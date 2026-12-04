@@ -31,6 +31,8 @@ module Api
         theme = params[:theme].to_s.strip
         media_type = params[:media_type].to_s.strip
         text = params[:text].to_s
+        title = params[:title].to_s.strip
+        description = params[:description].to_s
         media_urls = Array(params[:media_urls]).map(&:to_s).reject(&:blank?)
         source = params[:source].to_s.strip.presence || 'grok_bot'
 
@@ -94,6 +96,8 @@ module Api
             source: source,
             media_type: media_type,
             text: text,
+            title: title.presence,
+            description: description.presence,
             media_urls: media_urls,
             platforms: platforms,
             status: :pending
@@ -106,7 +110,8 @@ module Api
               media_type: media_type,
               text: text,
               media_urls: media_urls,
-              title: text.to_s.truncate(100),
+              title: title.presence || text.to_s.truncate(100),
+              description: description.presence,
               status: account ? :waiting_publish : :pending,
               account_id: account&.id,
               browser_id: account&.browser_id,
