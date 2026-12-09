@@ -223,7 +223,7 @@ class Admin::AccountsController < Admin::BaseController
 
 	# 全手动发起 X 认证：只生成授权链接（不下发机器端），链接存 flash 展示给用户复制
 	def start_manual_x_auth
-		result = XAuthService.start_authorization(@account, skip_machine: true)
+		result = XAuthService.start_authorization(@account, force: true, skip_machine: true)
 		if result[:success]
 			flash[:manual_auth_url] = result[:auth_url]
 			redirect_back fallback_location: admin_account_path(@account), notice: result[:message]
