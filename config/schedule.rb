@@ -157,7 +157,7 @@ end
 # - 每轮每台机器最多下发 5 个账号（MAX_ACCOUNTS_PER_MACHINE），按顺序轮转、每轮不重复
 # - 机器IP在浏览器页面动态管理，无需改代码
 set :output, "log/warmup_scheduler.log"
-every :day, at: ['21:00', '22:00', '23:00', '00:00'] do
+every :day, at: ['22:00', '23:00', '00:00'] do
   runner 'WarmupScheduler.run'
 end
 
