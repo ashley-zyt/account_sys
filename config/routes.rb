@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   devise_for :admins
 
+  # X OAuth 授权完成回调：redirect_uri 指向本项目域名 /callback，授权后自动完成认证
+  get "/callback", to: "x_auth_callback#callback"
+
   namespace :admin do
     root to: "dashboard#index"
     resources :data_alerts, only: [:index] do
