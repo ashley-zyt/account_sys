@@ -28,8 +28,9 @@ Rails.application.routes.draw do
         post :start_manual_postpeer_auth
         post :confirm_postpeer_auth
         post :start_x_auth
-        post :start_manual_x_auth
-        post :complete_manual_x_auth
+        # 手动 X 认证（生成链接/回填 code）已废弃，改用公网 /callback 自动完成
+        # post :start_manual_x_auth
+        # post :complete_manual_x_auth
         get :edit_form
       end
       collection do

@@ -385,27 +385,6 @@
         <%= link_to (xc&.authorized? ? "重新认证" : "发起认证"), start_x_auth_admin_account_path(@account),
             data: { turbo_method: :post, turbo_confirm: "将发起 X 平台认证，机器端会打开授权页，确定？" },
             class: "admin-button-primary" %>
-        <%= link_to "手动认证", start_manual_x_auth_admin_account_path(@account),
-            data: { turbo_method: :post, turbo_confirm: "将生成手动认证授权链接（不下发机器端），确定？" },
-            class: "admin-button-secondary" %>
-      </div>
-
-      <% if flash[:manual_auth_url].present? %>
-        <div style="margin-top: 12px;">
-          <div class="admin-field-label">授权链接（复制到浏览器打开，完成授权后回来提交授权码）</div>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <input type="text" id="manual-auth-url" value="<%= flash[:manual_auth_url] %>" readonly class="admin-input" style="flex: 1;">
-            <button type="button" class="admin-button-secondary" onclick="copyText(document.getElementById('manual-auth-url').value)">复制</button>
-          </div>
-        </div>
-      <% end %>
-
-      <div style="margin-top: 12px;">
-        <div class="admin-field-label">提交授权码（手动认证用）</div>
-        <%= form_with url: complete_manual_x_auth_admin_account_path(@account), method: :post, class: "admin-form" do %>
-          <input type="text" name="code" placeholder="粘贴授权码，或整段回调 URL（含 code=...）" class="admin-input" style="width: 100%;">
-          <button type="submit" class="admin-button-primary" style="margin-top: 8px;">提交授权码</button>
-        <% end %>
       </div>
     </div>
     <% end %>
