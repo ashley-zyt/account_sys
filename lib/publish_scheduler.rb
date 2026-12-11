@@ -102,11 +102,12 @@ class PublishScheduler
 
   # 尝试执行单个待发布任务（非阻塞）。
   # @return [Symbol] :done 已执行/跳过（无需重试）；:busy 浏览器忙或机器满（需放回重试）
-  def self.attempt_task(task)
+  def self.attempt_task(task, channel: nil)
     account = task.account
     # 媒体形态：仅新任务模型（外部资源发布任务）有 media_type 字段，旧视频任务无此字段则回退 nil（不限制）
     media_type = task.respond_to?(:media_type) ? task.media_type : nil
-    channel = account ? PublishChannelChain.channel_at(account, task.failure_count.to_i, media_type: media_type) : 'ag_center'
+    # 显式指定渠道时强制走该渠道；否则按账号首选渠道 + 失败次数走渠道链
+    channel ||= account ? PublishChannelChain.channel_at(account, task.failure_count.to_i, media_type: media_type) : 'ag_center'
 
     # 所有可用渠道都已尝试过（failure_count 已超出可用链长度）→ 终态失败
     if channel.nil?
@@ -433,8 +434,10 @@ class PublishScheduler
   #
   # @param account_id [Integer] 账号 ID
   # @param task_id    [Integer, nil] 可选：直接指定某条资源的 ID（须属于该账号工作模式的队列）
+  # @param channel    [String, nil]  可选：强制指定发布渠道（ag_center/x_api/postforme/postpeer）；
+  #                                  传了则走渠道路由，不传保持浏览器直发
   # @return [Hash] { success:, message:, task:, task_type: }
-  def self.publish_for_account(account_id, task_id: nil)
+  def self.publish_for_account(account_id, task_id: nil, channel: nil)
     account = Account.find_by(id: account_id)
     return { success: false, message: "账号不存在或已删除（id=#{account_id}）" } unless account
 
@@ -458,6 +461,23 @@ class PublishScheduler
       return { success: false, message: "资源 ##{task.id} 当前状态=#{task.status}，非待发布（waiting_publish），无法执行", task: task }
     end
 
+    # 指定渠道：强制走该渠道发布（ag_center/x_api/postforme/postpeer）
+    if channel.present?
+      result = attempt_task(task, channel: channel)
+      task.reload
+      if result == :done
+        return {
+          success: true,
+          message: "已通过渠道 #{channel} 触发账号「#{account.account_name}」发布资源 #{task_model}##{task.id}（当前状态=#{task.status}）",
+          task: task,
+          task_type: task_type_name(task)
+        }
+      else
+        return { success: false, message: "资源 ##{task.id} 通过渠道 #{channel} 发布繁忙，稍后重试", task: task }
+      end
+    end
+
+    # 未指定渠道：保持现有浏览器直发
     unless execute_single_task(task)
       return { success: false, message: "资源 ##{task.id} 发布触发失败（状态仍为 waiting_publish）", task: task }
     end
