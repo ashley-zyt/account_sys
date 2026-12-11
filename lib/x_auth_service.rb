@@ -201,4 +201,55 @@ module XAuthService
     Rails.logger.info "[XAuth] token 刷新完成：成功 #{refreshed}，失败 #{failed}"
     { refreshed: refreshed, failed: failed }
   end
+
+  # 自动为「Twitter 平台、状态正常、但 X 授权无效」的账号发起授权（供定时任务调用）。
+  # 授权完成后由公网 /callback 自动完成认证，无需人工点击。
+  # @return [Hash] { started:, skipped: }
+  def self.auto_authorize_expired_accounts
+    accounts = Account
+      .where(platform: Account.platforms[:twitter])
+      .where(status: Account.statuses[:正常])
+      # 只处理「默认（浏览器-API）或 x_api」渠道的账号，纯浏览器（ag_center）等跳过
+      .where(publish_channel: [nil, Account.publish_channels[:x_api]])
+      .order(:id)
+
+    started = 0
+    skipped = 0
+
+    accounts.find_each do |account|
+      xc = account.x_credential
+
+      # 已有有效授权 → 跳过
+      if xc&.authorized?
+        skipped += 1
+        next
+      end
+
+      # 正在认证中且未卡死 → 跳过（避免重复发起）
+      if xc&.authorizing?
+        stale = xc.updated_at.present? && xc.updated_at <= STALE_AUTHORIZING_THRESHOLD.ago
+        skipped += 1 unless stale
+        next unless stale
+      end
+
+      # 未绑定浏览器或无机器地址 → 无法下发机器端自动打开授权页，跳过
+      if account.browser.blank? || account.browser.machine_host.blank?
+        skipped += 1
+        next
+      end
+
+      # 发起授权（force: true 覆盖卡死的 authorizing；对 failed/pending/无凭证无影响）
+      result = start_authorization(account, force: true)
+      if result[:success]
+        started += 1
+        # 多个账号串行发起，每个间隔 1 分钟，避免同时打开授权页对机器端/X 造成压力
+        sleep 60
+      else
+        skipped += 1
+      end
+    end
+
+    Rails.logger.info "[XAuth] 自动授权检测完成：发起 #{started}，跳过 #{skipped}"
+    { started: started, skipped: skipped }
+  end
 end

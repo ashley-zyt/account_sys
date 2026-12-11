@@ -264,6 +264,14 @@ every 30.minutes do
   runner 'XAuthService.refresh_all'
 end
 
+# ==================== X（Twitter）授权自动续期 ====================
+# 每天早上 7 点：检测 Twitter 平台、状态正常但 X 授权无效的账号，自动发起授权
+# （授权完成后由公网 /callback 自动完成认证，无需人工点击）
+set :output, "log/x_auth_auto_authorize.log"
+every :day, at: '07:00' do
+  runner 'XAuthService.auto_authorize_expired_accounts'
+end
+
 # ==================== 客户托管账号自动发布 ====================
 # 每天 7:00 开始，遍历「托管中 + 已配置渠道 + 已授权」的托管账号：
 #   按账号「资源队列 + 主题 + 平台」取一条成品生成发布任务并发布；
