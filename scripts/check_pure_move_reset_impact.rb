@@ -5,6 +5,12 @@ require_relative "../config/environment"
 #
 # 用法：RAILS_ENV=production bundle exec rails runner scripts/check_pure_move_reset_impact.rb
 
+# 结果输出到文件（内容较多，避免终端复制）
+LOG_FILE = File.join(Rails.root, 'log', 'pure_move_reset_impact_check.log')
+STDOUT.puts "检查结果将写入：#{LOG_FILE}"
+$stdout = File.open(LOG_FILE, 'w')
+$stderr = $stdout
+
 move_work_type    = WorkMode.for_model(MoveTask).name      # 搬运剪映
 hunjian_work_type = WorkMode.for_model(HunjianTask).name   # 搬运混剪
 pure_work_type    = WorkMode.for_model(PureMoveTask).name  # 纯搬运
