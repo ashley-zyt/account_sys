@@ -15,7 +15,7 @@ puts "检查时间：#{Time.current.strftime('%Y-%m-%d %H:%M:%S')}"
 puts "=" * 76
 
 # 失效源视频：已下载但 raw_oss_url 被清空（StorageCleaner 误删所致）
-broken_videos = MoveVideo.where(status: :downloaded, raw_oss_url: nil).order(:id)
+broken_videos = MoveVideo.where(status: :downloaded, raw_oss_url: nil)
 broken_themes = broken_videos.distinct.pluck(:theme).compact
 
 puts ""
@@ -46,7 +46,7 @@ puts "-" * 76
 safe = 0
 risky = 0
 
-broken_videos.group_by(&:theme).each do |theme, videos|
+broken_videos.group_by(&:theme).sort.each do |theme, videos|
   puts ""
   puts "主题「#{theme || '（无主题）'}」（#{videos.size} 条）"
 
