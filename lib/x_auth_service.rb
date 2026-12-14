@@ -209,8 +209,6 @@ module XAuthService
     accounts = Account
       .where(platform: Account.platforms[:twitter])
       .where(status: Account.statuses[:正常])
-      # 只处理「默认（浏览器-API）或 x_api」渠道的账号，纯浏览器（ag_center）等跳过
-      .where(publish_channel: [nil, Account.publish_channels[:x_api]])
       .order(:id)
 
     started = 0
