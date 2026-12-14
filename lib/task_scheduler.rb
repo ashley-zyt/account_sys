@@ -31,7 +31,8 @@ class TaskScheduler
 			begin
 				task_model = mode.task_model_class
 				type_name = mode.name
-				accounts = Account.active.where(work_type: mode.name)
+				# 按「最后使用时间」升序（最久未使用优先）公平轮转，避免资源不足时总分配给固定账号
+				accounts = Account.active.where(work_type: mode.name).order(last_used_at: :asc)
 				accounts = accounts.where(platform: platform) if platform.present?
 				# 只补发指定 [platform, theme] 组合的账号（重跑被中断任务时用）
 				accounts = accounts.select { |a| only_combos.include?([a.platform, a.theme]) } if only_combos.present?
@@ -76,6 +77,8 @@ class TaskScheduler
 							)
 							# 发活那一刻固化归属（释放时只标记、不删除，供迟到的回调归档日志）
 							TaskAssignment.record!(pending_task)
+							# 更新账号最后使用时间，配合 order(last_used_at: :asc) 实现公平轮转
+							account.mark_as_assigned!
 						end
 						Rails.logger.info "#{type_name}账号 #{account.account_name}[#{account.platform}-#{account.theme}] 分配 #{type_name} 资源成功"
 					else
