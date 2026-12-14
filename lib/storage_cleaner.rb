@@ -23,7 +23,7 @@ class StorageCleaner
   # 含 OSS 成品的资源队列表（HeygenTask 排除：视频托管在第三方 Heygen CDN，不占 OSS 费用）
   OSS_QUEUE_MODELS = [
     MoveTask, HunjianTask, JianyingTask, OperationTask,
-    HuashengTask, NotebooklmTask, GrokTask
+    HuashengTask, NotebooklmTask, GrokTask, PureMoveTask
   ].freeze
 
   # HuashengTask 国内「抖音-视频号」合并任务的 platform 值
@@ -121,18 +121,23 @@ class StorageCleaner
     done = failed_as_done ? ['completed', 'failed'] : ['completed']
     summary = { raw_cleared: 0, files_deleted: 0, files_failed: 0 }
 
-    move_work_type    = WorkMode.for_model(MoveTask).name
-    hunjian_work_type = WorkMode.for_model(HunjianTask).name
+    move_work_type      = WorkMode.for_model(MoveTask).name
+    hunjian_work_type   = WorkMode.for_model(HunjianTask).name
+    pure_move_work_type = WorkMode.for_model(PureMoveTask).name
 
     # 预计算：有该工作模式「正常」账号的主题集合
-    move_themes    = Account.active.where(work_type: move_work_type).distinct.pluck(:theme)
-    hunjian_themes = Account.active.where(work_type: hunjian_work_type).distinct.pluck(:theme)
+    move_themes      = Account.active.where(work_type: move_work_type).distinct.pluck(:theme)
+    hunjian_themes   = Account.active.where(work_type: hunjian_work_type).distinct.pluck(:theme)
+    pure_move_themes = Account.active.where(work_type: pure_move_work_type).distinct.pluck(:theme)
 
     MoveVideo.where.not(raw_oss_url: [nil, '']).find_each do |v|
       jianying_done = done.include?(v.jianying_status) || !move_themes.include?(v.theme)
       hunjian_done  = done.include?(v.hunjian_status)  || !hunjian_themes.include?(v.theme)
+      # 纯搬运线不再需要源视频：该主题无纯搬运正常账号，或该源视频已无未终态的纯搬运任务
+      pure_move_done = !pure_move_themes.include?(v.theme) ||
+                       !PureMoveTask.where(move_video_id: v.id, status: [:pending, :waiting_publish, :executing]).exists?
 
-      next unless jianying_done && hunjian_done
+      next unless jianying_done && hunjian_done && pure_move_done
 
       if dry_run
         summary[:raw_cleared] += 1
