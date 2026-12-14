@@ -144,6 +144,9 @@
                     <%= link_to "补发视频号", republish_admin_huasheng_task_path(task, platform: "shipinhao"), data: { turbo_method: :post, turbo_confirm: "确定补发视频号吗？" }, class: "admin-link-quiet", style: "color: #22c55e;" %>
                     <%= link_to "补发抖音", republish_admin_huasheng_task_path(task, platform: "douyin"), data: { turbo_method: :post, turbo_confirm: "确定补发抖音吗？" }, class: "admin-link-quiet", style: "color: #22c55e;" %>
                   <% end %>
+                  <% if task.platform == "抖音-视频号" && task.pending? %>
+                    <%= link_to "立即发布", publish_now_admin_huasheng_task_path(task), data: { turbo_method: :post, turbo_confirm: "确定立即发布该任务吗？（将依次发布抖音 + 视频号）" }, class: "admin-link-quiet", style: "color: var(--success);" %>
+                  <% end %>
                   <% if task.waiting_publish? %>
                     <%= link_to "立即执行", execute_admin_huasheng_task_path(task), data: { turbo_method: :post, turbo_confirm: "确定立即执行该任务吗？" }, class: "admin-link-quiet", style: "color: var(--success);" %>
                   <% end %>

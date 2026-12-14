@@ -57,6 +57,14 @@ class DomesticHuashengPublishWorker
       end
       Rails.logger.info "[DySphHuashengPublishWorker] 取到任务 id=#{task.id} keyword=#{task.keyword} title=#{task.title}"
 
+      publish_task(task)
+    end
+
+    # 发布指定任务：依次发布抖音 + 视频号，更新状态并钉钉通知。
+    # 供定时任务 run 和后台「立即发布」按钮复用；不在此重定向日志（由调用方决定）。
+    def publish_task(task)
+      Rails.logger.info "[DySphHuashengPublishWorker] ===== 开始发布任务 id=#{task.id} ====="
+
       # 依次发布抖音、视频号，每次 API 调用间隔 40-60 秒
       results = {}
       TARGETS.each do |platform_name, platform_key|
@@ -82,7 +90,7 @@ class DomesticHuashengPublishWorker
       # 钉钉通知
       notify_result(task, results)
 
-      Rails.logger.info "[DySphHuashengPublishWorker] ===== done ====="
+      Rails.logger.info "[DySphHuashengPublishWorker] ===== 任务 id=#{task.id} 发布完成 ====="
     end
 
     # 取一条待发布任务（抖音+视频号合并任务）

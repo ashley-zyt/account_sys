@@ -74,6 +74,30 @@ class Admin::HuashengTasksController < Admin::BaseController
     end
   end
 
+  # 立即发布「抖音-视频号」待分配任务（异步执行完整发布：抖音 + 视频号）
+  def publish_now
+    task = HuashengTask.find(params[:id])
+
+    unless task.platform == "抖音-视频号" && task.pending?
+      redirect_to admin_huasheng_tasks_path, alert: "仅「抖音-视频号」平台的待分配任务可立即发布"
+      return
+    end
+
+    task_id = task.id
+    Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        begin
+          fresh_task = HuashengTask.find_by(id: task_id)
+          DomesticHuashengPublishWorker.publish_task(fresh_task) if fresh_task
+        rescue => e
+          Rails.logger.error "[HuashengTasks] 任务 ##{task_id} 立即发布异常: #{e.message}"
+        end
+      end
+    end
+
+    redirect_to admin_huasheng_tasks_path, notice: "任务 ##{task_id} 已开始发布（抖音 + 视频号）"
+  end
+
   private
 
   def task_model_class

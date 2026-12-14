@@ -75,6 +75,7 @@ Rails.application.routes.draw do
         post :execute
         post :claim
         post :republish
+        post :publish_now
       end
     end
     resources :notebooklm_tasks, only: [:index, :show, :destroy] do
