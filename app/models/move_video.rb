@@ -289,10 +289,50 @@ class MoveVideo < ApplicationRecord
     nil
   end
 
+  # 修复纯搬运主题被误删源视频：删除失效的 PureMoveTask，并把源视频重置回待下载重新下载。
+  # 仅处理「纯搬运主题」（有纯搬运正常账号），不碰剪映/混剪主题，避免打断/重复剪映混剪。
+  # @return [Hash] { tasks_deleted:, videos_reset: }
+  def self.repair_broken_pure_move_sources!
+    themes = pure_move_themes
+    return { tasks_deleted: 0, videos_reset: 0 } if themes.empty?
+
+    broken_videos = where(status: :downloaded, raw_oss_url: nil, theme: themes)
+    move_video_ids = broken_videos.pluck(:id)
+    return { tasks_deleted: 0, videos_reset: 0 } if move_video_ids.empty?
+
+    broken_tasks = PureMoveTask.where(move_video_id: move_video_ids).where.not(status: [:success, :claimed])
+
+    # 已发活（waiting/executing）的任务先释放归属，避免迟到回调归档错乱
+    active_uuids = broken_tasks.where(status: [:waiting_publish, :executing]).pluck(:task_uuid)
+    TaskAssignment.release_many!(active_uuids, '纯搬运源视频误删，任务删除重建') if active_uuids.any?
+
+    # 1. 删除失效任务（重新下载后 create_pure_move_tasks! 的 find_or_create_by! 才能重建）
+    tasks_deleted = broken_tasks.delete_all
+
+    # 2. 重置源视频为待下载，重新下载
+    videos_reset = broken_videos.update_all(
+      status: MoveVideo.statuses[:pending_download],
+      raw_oss_url: nil,
+      jianying_status: MoveVideo.jianying_statuses[:pending],
+      hunjian_status: MoveVideo.hunjian_statuses[:pending],
+      download_started_at: nil,
+      downloaded_at: nil,
+      error_msg: '源视频文件曾被误删，重置重新下载',
+      updated_at: Time.current
+    )
+
+    Rails.logger.info "[MoveVideo] 修复纯搬运源视频误删：删除失效任务 #{tasks_deleted}，重置源视频 #{videos_reset}"
+
+    { tasks_deleted: tasks_deleted, videos_reset: videos_reset }
+  end
+
   # 每晚 23:00 重建下载优先级：统计各「下载驱动模式」（搬运混剪 + 纯搬运）各主题库存可用天数，
   # 按无库存→低天数→高天数排序写文件（多平台取最缺的那个平台为准）。
   # @return [Array<String>] 排序后的主题名数组
   def self.rebuild_download_order!(date: Date.today)
+    # 先清理纯搬运主题被误删源视频对应的失效任务，并重置源视频回待下载，让库存统计准确、及时补源
+    repair_broken_pure_move_sources!
+
     # 参与下载优先级统计的资源队列：都直接消费 move_videos 源视频
     task_models = [HunjianTask, PureMoveTask]
 
