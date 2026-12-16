@@ -55,12 +55,12 @@ module Api
         task_model = mode.task_model_class
 
         theme = params[:theme].to_s.strip
-        media_url = params[:media_url].to_s.strip
+        media_key = extract_media_key(params[:media_url])
         title = params[:title].to_s.strip
         description = params[:description].to_s
 
         return render_error(msg: 'theme 必填') if theme.blank?
-        return render_error(msg: 'media_url 必填') if media_url.blank?
+        return render_error(msg: 'media_url 必填') if media_key.blank?
         return render_error(msg: "主题不存在：#{theme}") unless Theme.find_by(name: theme)
 
         platforms = resolve_platforms(mode, theme)
@@ -69,7 +69,7 @@ module Api
           platforms.each do |platform|
             tasks << task_model.create!(
               theme: theme,
-              media_url: media_url,
+              media_url: media_key,
               title: title.presence,
               description: description.presence,
               platform: platform,
@@ -87,6 +87,18 @@ module Api
       end
 
       private
+
+      # 只存 OSS key（路径）：传完整 URL 时提取路径部分，传 key 则原样返回，
+      # 发布时再动态生成签名 URL，避免存储的完整链接过期。
+      def extract_media_key(value)
+        v = value.to_s.strip
+        return v unless v.include?('://')
+
+        path = URI.parse(v).path.to_s
+        path.start_with?('/') ? path[1..-1] : path
+      rescue URI::InvalidURIError
+        v
+      end
 
       # 解析并校验 mode（工作模式 key），返回 WorkMode；不支持导入则报错
       def resolve_mode

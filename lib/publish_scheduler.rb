@@ -531,6 +531,8 @@ class PublishScheduler
   def self.build_request_data(task)
     # 视频地址：video_field 优先（oss_url / video_url），回退 media_urls.first（外部资源等）
     video_url = WorkMode.video_url_for(task)
+    # OSS key（路径）动态生成签名 URL，完整公网 URL 原样返回，避免存死链接导致过期
+    video_url = XPublisher.resolve_media_url(video_url, nil) if video_url.present?
     # 部分任务（如 MoveTask）没有 description 字段，发布不需要描述
     description = task.respond_to?(:description) ? task.description.to_s : ""
     title = task.title.to_s
