@@ -376,9 +376,9 @@ Rails.application.routes.draw do
       # 外部资源接入接口：grok_bot 等外部来源推送图文/纯文字/视频资源（按主题存储 + 生成发布任务）
       post "external_resources", to: "external_resources#create"
       get  "external_resources/:id", to: "external_resources#show"
-      # muse 视频资源接入接口：外部来源上传视频（传 URL），按主题储备资源
-      post "muse", to: "muse#create"
-      post "muse/upload_signature", to: "muse#upload_signature"
+      # 通用资源导入接口：按 mode 动态确定资源队列（muse 等上传型），上传视频储备资源
+      post "resources", to: "resource_imports#create"
+      post "resources/upload_signature", to: "resource_imports#upload_signature"
       # 外部直发接口：按本系统 account_id 直接发布（x_api/postforme/postpeer，不限文字/图文/视频）
       post "publish", to: "direct_publish#create"
       post "publish/upload_signature", to: "direct_publish#upload_signature"

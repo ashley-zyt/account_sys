@@ -17,6 +17,7 @@ class WorkMode
     key name icon short_name sort enum_value task_model type_name
     trend_color sidebar_section video_field
     scheduler_assign publish manual_assign low_stock_track dashboard_track
+    importable
   ].freeze
 
   attr_reader(*ATTRS)
@@ -43,6 +44,8 @@ class WorkMode
     # 仪表盘账号资产矩阵默认只展示有资源队列的模式（保持历史行为）；
     # 无资源队列的模式（如 agent）需显式开启 dashboard_track 才会出现在矩阵中
     @dashboard_track  = hash.fetch("dashboard_track", hash["task_model"].present?)
+    # 是否支持通过「通用资源导入接口」上传资源（上传型队列显式开启）
+    @importable       = hash.fetch("importable", false)
   end
 
   # 是否有对应的资源队列 Model（coze 等预留枚举值没有）

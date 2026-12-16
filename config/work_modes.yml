@@ -77,6 +77,7 @@ work_modes:
     sidebar_section: tasks
     video_field: media_url
     low_stock_track: true
+    importable: true
 
   - key: coze
     name: coze
