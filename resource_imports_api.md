@@ -8,8 +8,40 @@
 |---|---|
 | 服务地址 | `https://agweb.juzhiic.com`（示例，实际按部署域名替换） |
 | 认证方式 | Bearer Token（`Authorization: Bearer <token>`） |
-| Token 有效期 | 24 小时（过期需重新登录） |
+| Token 有效期 | 管理员登录 token：24 小时；长期 API Token：长期有效 |
 | Content-Type | `application/json` |
+
+---
+
+## 认证方式（二选一）
+
+### 方式 A：长期 API Token（推荐给 Agent，无需密码）
+
+服务器环境变量配置 `AGENT_API_TOKEN` 后，Agent 可直接用它调用，**不需要管理员密码**：
+
+```
+Authorization: Bearer <AGENT_API_TOKEN>
+```
+
+- 长期有效，不会 24 小时过期；
+- 在服务器 `.env` 中配置，不暴露管理员密码；
+- 轮换时改 `.env` 并重启即可。
+
+生成一个随机 token：
+
+```bash
+ruby -rsecurerandom -e "puts SecureRandom.hex(32)"
+```
+
+把输出配置到服务器 `.env`：
+
+```bash
+AGENT_API_TOKEN=<上面生成的随机串>
+```
+
+### 方式 B：管理员登录 Token（需要密码）
+
+见下方「1. 获取 Token（鉴权）」。
 
 ---
 
@@ -26,8 +58,8 @@ Content-Type: application/json
 
 ```json
 {
-  "email": "admin@example.com",
-  "password": "your_password"
+  "email": "api_user@text.com",
+  "password": "apizaq12wsx"
 }
 ```
 
@@ -46,7 +78,7 @@ Content-Type: application/json
 
 ### 说明
 
-- `email` / `password` 是系统管理员账号。
+- `email` / `password` 是API账号。
 - 登录失败返回 `{"code": 401, "msg": "邮箱或密码错误"}`。
 - 后续请求统一携带请求头：`Authorization: Bearer <token>`。
 

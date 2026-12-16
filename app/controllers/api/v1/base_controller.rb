@@ -14,11 +14,21 @@ module Api
         token  = header.gsub(/\ABearer\s+/, "")
         return render_unauthorized("缺少 Token") if token.blank?
 
+        # 长期 API Token：供外部 Agent 直接调用，无需使用管理员密码登录
+        return if valid_agent_token?(token)
+
         payload = decode_token(token)
         return render_unauthorized("Token 无效或已过期") unless payload
 
         @current_admin = Admin.find_by(id: payload[:admin_id])
         return render_unauthorized("管理员不存在") unless @current_admin
+      end
+
+      # 校验是否为环境变量配置的长期 API Token（常量时间比较，防时序攻击）
+      def valid_agent_token?(token)
+        configured = ENV["AGENT_API_TOKEN"].to_s
+        return false if configured.blank?
+        ActiveSupport::SecurityUtils.secure_compare(token, configured)
       end
 
       def decode_token(token)
