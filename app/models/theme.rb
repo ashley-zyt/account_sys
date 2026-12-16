@@ -32,7 +32,7 @@ class Theme < ApplicationRecord
     HuashengTask NotebooklmTask HunjianTask MoveVideo GrokImageResource
     HuashengKeyword NotebooklmKeyword RedNoteKeyword
     ExternalResource ExternalPublishTask CommentThemeConfig Influencer
-    HostingAccount HostingPublishTask
+    HostingAccount HostingPublishTask PureMoveTask MuseTask
   ].freeze
 
   validates :name, presence: { message: '主题名称不能为空' }, uniqueness: { message: '该主题名称已存在' }

@@ -1,0 +1,115 @@
+<% content_for :page_title do %>
+  muse 任务详情
+<% end %>
+<% content_for :page_subtitle do %>
+  任务 <%= @muse_task.id %> · <%= @muse_task.platform %>
+<% end %>
+
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div>
+      <div class="admin-card-title">基本信息</div>
+      <div class="admin-card-subtitle">任务配置与状态</div>
+    </div>
+    <div class="admin-card-header-right">
+      <%= link_to "返回列表", admin_muse_tasks_path, class: "admin-button-secondary" %>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; padding-bottom: 16px;">
+    <div class="info-item">
+      <span class="info-label">主题</span>
+      <span class="info-value"><%= @muse_task.theme %></span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">平台</span>
+      <span class="info-value"><%= @muse_task.platform %></span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">状态</span>
+      <span class="info-value">
+        <% case @muse_task.status %>
+        <% when "pending" %>
+          <span class="admin-pill-status admin-pill-status-pending"><span class="admin-pill-status-dot"></span>待分配</span>
+        <% when "waiting_publish", "executing" %>
+          <span class="admin-pill-status admin-pill-status-pending"><span class="admin-pill-status-dot"></span>队列中</span>
+        <% when "success" %>
+          <span class="admin-pill-status admin-pill-status-success"><span class="admin-pill-status-dot"></span>成功</span>
+        <% when "failed" %>
+          <span class="admin-pill-status admin-pill-status-failed"><span class="admin-pill-status-dot"></span>失败</span>
+        <% when "claimed" %>
+          <span class="admin-pill-status admin-pill-status-claimed"><span class="admin-pill-status-dot"></span>人工认领</span>
+        <% end %>
+      </span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">任务UUID</span>
+      <span class="info-value" style="font-family: monospace; font-size: 12px;"><%= @muse_task.task_uuid %></span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">创建时间</span>
+      <span class="info-value"><%= @muse_task.created_at&.strftime("%Y-%m-%d %H:%M") %></span>
+    </div>
+  </div>
+
+  <div class="info-item" style="padding-bottom: 16px;">
+    <span class="info-label">发布标题</span>
+    <span class="info-value" style="font-size: 13px; color: #cbd5e1;"><%= @muse_task.title.presence || "-" %></span>
+  </div>
+
+  <div class="info-item" style="padding-bottom: 16px;">
+    <span class="info-label">视频描述</span>
+    <span class="info-value" style="font-size: 13px; color: #cbd5e1;"><%= @muse_task.description.presence || "-" %></span>
+  </div>
+</div>
+
+<div class="admin-card" style="margin-top: 16px;">
+  <div class="admin-card-header">
+    <div>
+      <div class="admin-card-title">视频文件</div>
+    </div>
+    <div class="admin-card-header-right">
+      <% if @video_url %>
+        <a href="<%= @video_url %>" class="admin-button-primary" style="text-decoration: none;">下载视频</a>
+        <button class="admin-button-secondary muse-copy-btn" data-url="<%= @video_url %>" style="margin-left: 8px;">复制链接</button>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @video_url %>
+    <div style="padding-top: 12px;">
+      <video src="<%= @video_url %>" controls preload="metadata"
+             style="width: 33%; max-height: 960px; border-radius: 8px; background: #000;"></video>
+      <div style="font-size: 11px; color: #64748b; margin-top: 6px;">如画面全黑有声音，请点击上方"下载视频"按钮下载后播放</div>
+    </div>
+  <% else %>
+    <div class="admin-empty-state">暂无视频数据</div>
+  <% end %>
+</div>
+
+<style>
+  .info-item { display: flex; flex-direction: column; gap: 2px; }
+  .info-label { color: #64748b; font-size: 12px; }
+  .info-value { color: #e2e8f0; font-size: 14px; }
+</style>
+
+<script>
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('.muse-copy-btn');
+  if (!btn) return;
+  var url = btn.getAttribute('data-url') || '';
+  var ta = document.createElement('textarea');
+  ta.value = url;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    var orig = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(function() { btn.textContent = orig; }, 1500);
+  } catch(err) {}
+  document.body.removeChild(ta);
+});
+</script>

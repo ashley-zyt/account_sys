@@ -64,6 +64,20 @@ work_modes:
     video_field: oss_url
     low_stock_track: true
 
+  # muse：视频通过 API 上传（传 URL），按主题储备资源后由调度分配账号发布
+  - key: muse
+    name: muse
+    icon: "🎵"
+    short_name: "muse"
+    sort: 13
+    enum_value: 12
+    task_model: MuseTask
+    type_name: muse
+    trend_color: "#e11d48"
+    sidebar_section: tasks
+    video_field: media_url
+    low_stock_track: true
+
   - key: coze
     name: coze
     icon: "🤖"
