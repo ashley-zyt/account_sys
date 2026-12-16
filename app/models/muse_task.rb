@@ -2,22 +2,31 @@
 #
 # Table name: muse_tasks
 #
-#  id                 :bigint           not null, primary key
-#  actual_publish_time(实际发布时间)     :datetime
-#  description(视频描述)                 :text(65535)
-#  error_msg(错误信息/失败原因)          :text(65535)
-#  failure_count(发布失败次数)           :integer          default(0), not null
-#  media_url(视频 URL)                  :text(65535)
-#  platform(目标发布平台)                :integer
-#  start_at(任务开始时间)                :datetime
-#  status(任务状态)                     :integer          default("pending")
-#  task_uuid(任务唯一标识)               :string(255)
-#  theme(内容主题)                       :string(255)
-#  title(发布标题)                       :text(65535)
-#  created_at                           :datetime         not null
-#  updated_at                           :datetime         not null
-#  account_id(发布账号ID)                :bigint
-#  browser_id(执行任务的浏览器ID)        :bigint
+#  id                                                                        :bigint           not null, primary key
+#  actual_publish_time(实际发布时间)                                         :datetime
+#  description(视频描述)                                                     :text(65535)
+#  error_msg(错误信息/失败原因)                                              :text(65535)
+#  failure_count(发布失败次数)                                               :integer          default(0), not null
+#  media_url(视频 URL)                                                       :text(65535)
+#  platform(目标发布平台)                                                    :integer
+#  start_at(任务开始时间)                                                    :datetime
+#  status(任务状态 pending/waiting_publish/executing/success/failed/claimed) :integer          default("pending")
+#  task_uuid(任务唯一标识)                                                   :string(255)
+#  theme(内容主题)                                                           :string(255)
+#  title(发布标题)                                                           :text(65535)
+#  created_at                                                                :datetime         not null
+#  updated_at                                                                :datetime         not null
+#  account_id(发布账号ID)                                                    :bigint
+#  browser_id(执行任务的浏览器ID)                                            :bigint
+#
+# Indexes
+#
+#  index_muse_tasks_on_account_id  (account_id)
+#  index_muse_tasks_on_browser_id  (browser_id)
+#  index_muse_tasks_on_platform    (platform)
+#  index_muse_tasks_on_status      (status)
+#  index_muse_tasks_on_task_uuid   (task_uuid) UNIQUE
+#  index_muse_tasks_on_theme       (theme)
 #
 class MuseTask < ApplicationRecord
   belongs_to :browser, optional: true
