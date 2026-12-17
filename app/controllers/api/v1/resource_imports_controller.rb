@@ -58,14 +58,19 @@ module Api
         media_key = extract_media_key(params[:media_url])
         title = params[:title].to_s.strip
         description = params[:description].to_s
+        platform = params[:platform].to_s.strip
 
         return render_error(msg: 'theme 必填') if theme.blank?
         return render_error(msg: 'media_url 必填') if media_key.blank?
         return render_error(msg: "主题不存在：#{theme}") unless Theme.find_by(name: theme)
-        return render_error(msg: 'title 不能超过 280 字符') if title.length > 280
-        return render_error(msg: 'description 不能超过 5000 字符') if description.length > 5000
 
-        platforms = resolve_platforms(mode, theme)
+        platforms = resolve_platforms(mode, theme, platform)
+        return if performed?
+
+        # 标题长度按平台校验：指定 youtube 时单独限 100，其余限 280
+        title_limit = platform == 'youtube' ? 100 : 280
+        return render_error(msg: "title 不能超过 #{title_limit} 字符") if title.length > title_limit
+        return render_error(msg: 'description 不能超过 5000 字符') if description.length > 5000
         tasks = []
         ActiveRecord::Base.transaction do
           platforms.each do |platform|
@@ -122,10 +127,21 @@ module Api
         mode
       end
 
-      # 按主题在该工作模式下有正常账号的平台建任务；无账号则默认除 facebook 外四平台
-      def resolve_platforms(mode, theme)
+      # 平台：指定 platform 时只创建该平台一条；否则按主题在该工作模式下有正常账号的平台，
+      # 无账号则默认除 facebook 外四平台
+      def resolve_platforms(mode, theme, platform = nil)
+        if platform.present?
+          return [platform] if valid_platform?(platform)
+          render_error(msg: "不支持的平台：#{platform}")
+          return []
+        end
+
         allowed = Account.active_platforms_for(theme: theme, work_type: mode.name)
         allowed.present? ? allowed : DEFAULT_PLATFORMS
+      end
+
+      def valid_platform?(platform)
+        %w[facebook twitter tiktok youtube instagram].include?(platform)
       end
     end
   end
