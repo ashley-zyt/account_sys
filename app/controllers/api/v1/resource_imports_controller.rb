@@ -62,6 +62,8 @@ module Api
         return render_error(msg: 'theme 必填') if theme.blank?
         return render_error(msg: 'media_url 必填') if media_key.blank?
         return render_error(msg: "主题不存在：#{theme}") unless Theme.find_by(name: theme)
+        return render_error(msg: 'title 不能超过 280 字符') if title.length > 280
+        return render_error(msg: 'description 不能超过 5000 字符') if description.length > 5000
 
         platforms = resolve_platforms(mode, theme)
         tasks = []
