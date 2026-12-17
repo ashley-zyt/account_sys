@@ -11,7 +11,8 @@ class Admin::MuseTasksController < Admin::BaseController
   end
 
   def show
-    @video_url = @muse_task.media_url
+    # media_url 存的是 OSS key（路径），展示时动态解析成带签名的可访问 URL
+    @video_url = XPublisher.resolve_media_url(@muse_task.media_url, nil)
   end
 
   def destroy
