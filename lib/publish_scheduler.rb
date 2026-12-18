@@ -355,9 +355,9 @@ class PublishScheduler
     tasks_without_last_browser = tasks.reject { |t| t.browser_id == last_browser_id }
 
     if tasks_without_last_browser.any?
-      tasks_without_last_browser.min_by { |t| t.created_at }
+      tasks_without_last_browser.min_by { |t| t.id }
     else
-      tasks.min_by { |t| t.created_at }
+      tasks.min_by { |t| t.id }
     end
   end
 
@@ -507,10 +507,10 @@ class PublishScheduler
       return task
     end
 
-    task = task_model.where(status: :waiting_publish, account_id: account.id).order(:created_at).first
+    task = task_model.where(status: :waiting_publish, account_id: account.id).order(:id).first
     return task if task
 
-    pending_task = task_model.where(status: :pending, platform: account.platform, theme: account.theme).order(:created_at).first
+    pending_task = task_model.where(status: :pending, platform: account.platform, theme: account.theme).order(:id).first
     return nil unless pending_task
 
     assign_to_account!(pending_task, account)

@@ -69,7 +69,7 @@ class TaskAssignment < ApplicationRecord
 
       for_task(task_uuid).unreleased.update_all(
         released_at:    Time.current,
-        release_reason: reason,
+        release_reason: reason.to_s.truncate(255),
         updated_at:     Time.current
       )
     end
@@ -81,7 +81,7 @@ class TaskAssignment < ApplicationRecord
 
       where(task_uuid: uuids).unreleased.update_all(
         released_at:    Time.current,
-        release_reason: reason,
+        release_reason: reason.to_s.truncate(255),
         updated_at:     Time.current
       )
     end

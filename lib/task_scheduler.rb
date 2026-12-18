@@ -61,12 +61,12 @@ class TaskScheduler
 
 					# 分配 [platform, theme] 匹配的 pending 任务，不限制创建时间：
 					# 历史遗留的 pending 也参与分配。
-					# 排序：failure_count 升序（0=全新未失败优先），再按创建时间最旧优先（FIFO）。
+					# 排序：failure_count 升序（0=全新未失败优先），再按资源 ID 升序（即上传/创建顺序，保证续集按序发出）。
 					# 这样「资源有问题」失败过的坏资源（failure_count>0）排到队尾、不挡好资源，
 					# 账号在后续补发轮能直接拿到全新资源发成，坏资源最终被 3 次失败规则淘汰。
 					pending_task = task_model
 						.where(status: :pending, platform: account.platform, theme: account.theme)
-						.order(:failure_count, created_at: :asc).first
+						.order(:failure_count, id: :asc).first
 
 					if pending_task
 						ActiveRecord::Base.transaction do
