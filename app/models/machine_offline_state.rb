@@ -2,13 +2,13 @@
 #
 # Table name: machine_offline_states
 #
-#  id                                          :bigint           not null, primary key
-#  last_message(最近一次处理结果摘要)          :text(65535)
-#  machine_host(运营机器域名（唯一）)          :string(255)      not null
-#  notified_at(本轮已发钉钉提醒的时刻)         :datetime
-#  offline_since(本轮离线起始时刻)             :datetime
-#  created_at                                  :datetime         not null
-#  updated_at                                  :datetime         not null
+#  id                                                  :bigint           not null, primary key
+#  last_message(最近一次处理结果摘要（告警/恢复情况）) :text(65535)
+#  machine_host(运营机器域名（唯一）)                  :string(255)      not null
+#  notified_at(本轮已发钉钉提醒的时刻（只提醒一次）)   :datetime
+#  offline_since(本轮离线起始时刻（恢复后置空）)       :datetime
+#  created_at                                          :datetime         not null
+#  updated_at                                          :datetime         not null
 #
 # Indexes
 #
