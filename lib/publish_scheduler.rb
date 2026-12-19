@@ -34,9 +34,19 @@ class PublishScheduler
 
     return if machine_ips.empty?
 
+    # 机器离线短路：发布前先探测本轮要用到的机器，离线的机器及其任务直接跳过，
+    # 不逐个任务去撞死机器（避免浪费连接/超时、误把机器故障记成资源失败）。
+    # 离线任务保持 waiting_publish 原封不动，机器恢复后下一轮自然发出去。
+    online_map = MachineTaskMonitor.online_hosts(machine_ips)
+    offline    = machine_ips.reject { |h| online_map[h] }
+    unless offline.empty?
+      Rails.logger.warn "[PublishScheduler] 机器离线，本轮跳过其任务：#{offline.join(', ')}"
+    end
+
     # 首轮：全局 worker 池并行发布（受占用中心「每机器≤4 + 同浏览器互斥」约束）
     tasks = fetch_all_tasks(platform: platform)
-    run_tasks_with_pool(tasks, machine_count: machine_ips.size)
+    tasks = tasks.reject { |t| offline.include?(t.browser&.machine_host) }
+    run_tasks_with_pool(tasks, machine_count: (machine_ips - offline).size)
 
     # 说明：原先这里有「首轮发布完成后重新分配资源并重试」的逻辑，现已移除。
     # 原因：发布已改为异步（下发即返回，结果等机器端异步回调），重试块在首轮后立即执行时

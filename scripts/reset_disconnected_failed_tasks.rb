@@ -8,6 +8,7 @@
 # 用法：
 #   bundle exec rails runner scripts/reset_disconnected_failed_tasks.rb           # 预览（只统计 + 打印样例，不改数据）
 #   bundle exec rails runner scripts/reset_disconnected_failed_tasks.rb confirm   # 执行
+#   默认只处理「今日失败」的任务（按 updated_at 判定失败发生时间）。
 #
 # 处理逻辑（每个资源队列模型）：
 #   筛选 status IN (failed, waiting_publish) 且 error_msg 匹配「网络/远端断开」关键词的任务，
@@ -37,6 +38,9 @@ CONNECTION_ERROR_KEYWORDS = [
 # 需要重置的状态（executing 卡死的交给 TaskScheduler.check_timeout_tasks 兜底，这里不碰）
 TARGET_STATUSES = %w[failed waiting_publish].freeze
 
+# 只处理「今日失败」的任务：失败动作（fail_task_terminal / downgrade_task）都会刷新 updated_at
+TODAY_RANGE = Date.today.beginning_of_day..Date.today.end_of_day
+
 confirm_mode = ARGV[0] == 'confirm'
 models = WorkMode.resource_modes.map(&:task_model_class)
 
@@ -46,10 +50,11 @@ def connection_scope(model)
 
   cond  = CONNECTION_ERROR_KEYWORDS.map { |kw| 'error_msg LIKE ?' }.join(' OR ')
   binds = CONNECTION_ERROR_KEYWORDS.map { |kw| "%#{kw}%" }
-  model.where(status: target).where(cond, *binds)
+  model.where(status: target, updated_at: TODAY_RANGE).where(cond, *binds)
 end
 
 puts "===== 远端断开失败任务重置（#{confirm_mode ? '执行' : '预览'}）====="
+puts "时间范围：今日 #{Date.today}（按 updated_at 判定失败发生时间）"
 puts "匹配关键词：#{CONNECTION_ERROR_KEYWORDS.join(' / ')}"
 puts "目标状态：#{TARGET_STATUSES.join(' / ')}"
 puts ""

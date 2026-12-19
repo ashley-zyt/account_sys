@@ -49,6 +49,15 @@ every 5.minutes do
 end
 
 
+# ==================== 运营机器离线监测 ====================
+# 每 5 分钟探测所有机器的 /health，机器离线超过 10 分钟用 agic_zyt 发一次钉钉告警；
+# 发布入口本身已做离线短路（PublishScheduler.run 探测 /health 跳过离线机器）。
+set :output, "log/machine_offline_monitor.log"
+every 5.minutes do
+  runner 'MachineOfflineMonitor.run'
+end
+
+
 # ==================== 平台分批发布配置 ====================
 # Instagram: 8:00 发布，7:50 分配资源
 set :output, "log/taskscheduler_assignresources_instagram.log"

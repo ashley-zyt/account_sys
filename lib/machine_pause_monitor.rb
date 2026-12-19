@@ -38,7 +38,7 @@ module MachinePauseMonitor
   class << self
     # 入口：扫一遍所有机器（由定时任务每 5 分钟调用）
     def run
-      ips = MachineTaskMonitor.machine_hosts
+      ips = MachineTaskMonitor.machine_ips
       if ips.empty?
         Rails.logger.info "[MachinePauseMonitor] 没有配置运营机器，跳过"
         return

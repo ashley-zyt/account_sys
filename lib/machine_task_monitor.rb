@@ -109,6 +109,30 @@ class MachineTaskMonitor
              .compact.map(&:strip).reject(&:empty?).uniq.sort
     end
 
+    # 探测单台机器是否在线（机器端 /health 无需鉴权，5s 超时）。
+    # 用于「发布前短路」和「离线监测」：机器进程整个停了（访问不通）时返回 false。
+    # @return [Boolean] true = 可达且返回 200
+    def online_host?(host)
+      return false if host.blank?
+      require 'net/http'
+      require 'uri'
+
+      uri  = URI("https://#{host}/health")
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.use_ssl      = true
+      http.open_timeout = 5
+      http.read_timeout = 5
+      http.get(uri.request_uri).code.to_i == 200
+    rescue
+      false
+    end
+
+    # 并行探测多台机器，返回 { host => true/false }
+    # 线程内只发 HTTP、不碰 ActiveRecord，因此不占数据库连接（与 fetch_all 同理）。
+    def online_hosts(hosts)
+      hosts.uniq.map { |h| Thread.new { [h, online_host?(h)] } }.map(&:value).to_h
+    end
+
     # 并行查询多台机器，返回 Result 数组（顺序与传入的 machine_ips 一致）
     # 线程内只发 HTTP、不碰 ActiveRecord，因此不占数据库连接。
     def fetch_all(machine_ips: self.machine_ips, types: TRACKED_TYPES, own_only: true)
