@@ -116,6 +116,7 @@ work_modes:
     trend_color: "#10b981"
     sidebar_section: tasks
     video_field: oss_url
+    low_stock_track: false
 
   - key: grok
     name: Grok
@@ -195,4 +196,4 @@ work_modes:
     trend_color: "#22d3ee"
     sidebar_section: tasks
     video_field: null
-    low_stock_track: true
+    low_stock_track: false

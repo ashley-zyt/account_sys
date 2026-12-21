@@ -53,7 +53,7 @@ puts "\n===== 4. 各调用点集合 ====="
 assert_set("自动分配 scheduler_assign", WorkMode.scheduler_assign_modes.map(&:name), %w[搬运剪映 剪映 花生 Notebooklm 人工运营 Grok 搬运混剪 外部资源 纯搬运])
 assert_set("发布 publishable", WorkMode.publishable_modes.map(&:name), %w[搬运剪映 剪映 花生 Notebooklm 人工运营 Grok Heygen 搬运混剪 外部资源 纯搬运])
 assert_set("手动分配 manual_assign", WorkMode.manual_assign_map.keys, %w[搬运剪映 人工运营 Grok Heygen 剪映 花生 搬运混剪 外部资源 纯搬运])
-assert_set("低库存预警 low_stock", WorkMode.low_stock_track_modes.map(&:name), %w[搬运剪映 剪映 Grok 花生 搬运混剪 纯搬运 人工运营 Heygen Notebooklm 外部资源])
+assert_set("低库存预警 low_stock", WorkMode.low_stock_track_modes.map(&:name), %w[搬运剪映 剪映 Grok 花生 搬运混剪 纯搬运 muse Heygen Notebooklm])
 
 puts "\n===== 5. 关联动态生成 ====="
 bt = TaskLog.reflect_on_all_associations(:belongs_to).map(&:name)
