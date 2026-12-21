@@ -1,0 +1,58 @@
+<% content_for :page_title do %>
+  Reddit 养号
+<% end %>
+<% content_for :page_subtitle do %>
+  每个浏览器对应一个 Reddit 账号，记录状态与累计养号次数
+<% end %>
+
+<% status_colors = { 'normal' => '#22c55e', 'human_verify' => '#f59e0b', 'network_banned' => '#ef4444', 'not_logged_in' => '#ef4444', 'unknown' => '#94a3b8', 'nav_failed' => '#f59e0b' } %>
+
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div>
+      <div class="admin-card-title">Reddit 养号账号</div>
+      <div class="admin-card-subtitle">状态由机器端养号回调自动回写，首次运行养号调度时自动建立</div>
+    </div>
+    <div class="admin-card-header-right">
+      <span class="admin-tag">共 <%= @states.total_count %> 个</span>
+    </div>
+  </div>
+
+  <% if @states.any? %>
+    <div class="admin-table-wrapper admin-table-scroll">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>浏览器</th>
+            <th>机器域名</th>
+            <th>状态</th>
+            <th>累计养号次数</th>
+            <th>上次养号时间</th>
+            <th>进行中</th>
+            <th>启用</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @states.each do |s| %>
+            <tr>
+              <td><%= s.id %></td>
+              <td><%= s.profile_name %></td>
+              <td><%= s.browser&.machine_host || '—' %></td>
+              <td><span style="color: <%= status_colors[s.status.to_s] || '#94a3b8' %>;"><%= s.status_label %></span></td>
+              <td><%= s.nurture_count %></td>
+              <td><%= s.last_nurture_at&.strftime('%m-%d %H:%M') || '—' %></td>
+              <td><%= s.nurturing ? '是' : '—' %></td>
+              <td><%= s.enabled ? '是' : '否' %></td>
+              <td><%= link_to '详情', admin_reddit_nurture_state_path(s), class: 'admin-button-secondary' %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= paginate @states %>
+  <% else %>
+    <div class="admin-empty">暂无 Reddit 养号账号（首次运行养号调度后自动建立）</div>
+  <% end %>
+</div>
