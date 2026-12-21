@@ -27,17 +27,23 @@ class RedditNurtureState < ApplicationRecord
   validates :browser_id, presence: true, uniqueness: true
 
   # 结果分类（与机器端 info 对应）
-  RESULT_LABELS = {
-    'normal'          => '正常登录',
-    'human_verify'    => '人机验证',
-    'network_banned'  => '网络封禁',
-    'not_logged_in'   => '未登录',
-    'unknown'         => '待人工验证',
-    'nav_failed'      => '导航失败'
+  STATUS_STYLES = {
+    'normal'          => { label: '正常登录', bg: 'rgba(34, 197, 94, 0.1)', color: '#22c55e' },
+    'human_verify'    => { label: '人机验证', bg: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' },
+    'network_banned'  => { label: '网络封禁', bg: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' },
+    'not_logged_in'   => { label: '未登录', bg: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' },
+    'unknown'         => { label: '待人工验证', bg: 'rgba(156, 163, 175, 0.1)', color: '#9ca3af' },
+    'nav_failed'      => { label: '导航失败', bg: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }
   }.freeze
+
+  RESULT_LABELS = STATUS_STYLES.transform_values { |v| v[:label] }.freeze
 
   def status_label
     RESULT_LABELS[status.to_s] || status.to_s
+  end
+
+  def status_style
+    STATUS_STYLES[status.to_s] || STATUS_STYLES['unknown']
   end
 
   def self.ransackable_attributes(auth_object = nil)

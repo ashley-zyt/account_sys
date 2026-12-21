@@ -5,27 +5,72 @@
   <%= @state.profile_name %>
 <% end %>
 
+<% st = @state.status_style %>
+
 <div class="admin-card">
   <div class="admin-card-header">
     <div>
-      <div class="admin-card-title"><%= @state.profile_name %></div>
-      <div class="admin-card-subtitle">浏览器对应 Reddit 账号的养号状态</div>
+      <div class="admin-card-title">
+        <%= @state.profile_name %>
+      </div>
+      <div class="admin-card-subtitle">
+        浏览器对应 Reddit 账号的养号状态
+      </div>
+    </div>
+    <div class="admin-card-header-right">
+      <%= link_to "返回列表", admin_reddit_nurture_states_path, class: "admin-button-secondary" %>
     </div>
   </div>
-  <div style="padding: 0 20px 20px;">
-    <p><strong>状态：</strong><%= @state.status_label %> <span style="color: #94a3b8;">（<%= @state.last_info.to_s.truncate(120) %>）</span></p>
-    <p><strong>机器域名：</strong><%= @state.browser&.machine_host || '—' %></p>
-    <p><strong>累计养号次数：</strong><%= @state.nurture_count %></p>
-    <p><strong>上次养号时间：</strong><%= @state.last_nurture_at&.strftime('%Y-%m-%d %H:%M') || '—' %></p>
-    <p><strong>启用：</strong><%= @state.enabled ? '是' : '否' %></p>
+
+  <div class="admin-detail-grid">
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">状态</span>
+      <span class="admin-detail-value">
+        <span class="admin-pill-status" style="background: <%= st[:bg] %>; color: <%= st[:color] %>;"><%= st[:label] %></span>
+      </span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">浏览器</span>
+      <span class="admin-detail-value">
+        <% if @state.browser %>
+          <%= link_to @state.profile_name, admin_browser_path(@state.browser), class: "admin-link-quiet" %>
+        <% else %>
+          <span class="admin-label-muted">未绑定</span>
+        <% end %>
+      </span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">机器域名</span>
+      <span class="admin-detail-value"><%= @state.browser&.machine_host || '-' %></span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">累计养号次数</span>
+      <span class="admin-detail-value"><%= @state.nurture_count %></span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">上次养号时间</span>
+      <span class="admin-detail-value"><%= @state.last_nurture_at&.strftime("%Y-%m-%d %H:%M:%S") || '-' %></span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">启用</span>
+      <span class="admin-detail-value"><%= @state.enabled ? '是' : '否' %></span>
+    </div>
+    <div class="admin-detail-item">
+      <span class="admin-detail-label">最近检测信息</span>
+      <span class="admin-detail-value"><%= @state.last_info.presence || '-' %></span>
+    </div>
   </div>
 </div>
 
 <div class="admin-card">
   <div class="admin-card-header">
     <div>
-      <div class="admin-card-title">养号记录</div>
-      <div class="admin-card-subtitle">每次养号/状态检测一条记录</div>
+      <div class="admin-card-title">
+        养号记录
+      </div>
+      <div class="admin-card-subtitle">
+        每次养号/状态检测一条记录
+      </div>
     </div>
   </div>
 
@@ -42,18 +87,31 @@
         </thead>
         <tbody>
           <% @logs.each do |l| %>
+            <% ls = RedditNurtureState::STATUS_STYLES[l.result.to_s] || RedditNurtureState::STATUS_STYLES['unknown'] %>
             <tr>
-              <td><%= l.executed_at&.strftime('%m-%d %H:%M') %></td>
-              <td><%= l.result_label %></td>
-              <td><%= l.info %></td>
-              <td><%= l.machine %></td>
+              <td>
+                <span class="admin-label-muted"><%= l.executed_at&.strftime("%m-%d %H:%M") || '-' %></span>
+              </td>
+              <td>
+                <span class="admin-pill-status" style="background: <%= ls[:bg] %>; color: <%= ls[:color] %>;"><%= ls[:label] %></span>
+              </td>
+              <td>
+                <span class="admin-label-muted" style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;" title="<%= l.info %>"><%= l.info || '-' %></span>
+              </td>
+              <td>
+                <span class="admin-label-muted"><%= l.machine || '-' %></span>
+              </td>
             </tr>
           <% end %>
         </tbody>
       </table>
     </div>
-    <%= paginate @logs %>
+    <div class="admin-pagination">
+      <%= paginate @logs %>
+    </div>
   <% else %>
-    <div class="admin-empty">暂无养号记录</div>
+    <div class="admin-empty-state">
+      暂无养号记录。
+    </div>
   <% end %>
 </div>

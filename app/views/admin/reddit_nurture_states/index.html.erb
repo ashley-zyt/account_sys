@@ -5,17 +5,44 @@
   每个浏览器对应一个 Reddit 账号，记录状态与累计养号次数
 <% end %>
 
-<% status_colors = { 'normal' => '#22c55e', 'human_verify' => '#f59e0b', 'network_banned' => '#ef4444', 'not_logged_in' => '#ef4444', 'unknown' => '#94a3b8', 'nav_failed' => '#f59e0b' } %>
+<%= render "admin/shared/select_widgets" %>
 
 <div class="admin-card">
   <div class="admin-card-header">
     <div>
-      <div class="admin-card-title">Reddit 养号账号</div>
-      <div class="admin-card-subtitle">状态由机器端养号回调自动回写，首次运行养号调度时自动建立</div>
+      <div class="admin-card-title">
+        Reddit 养号账号
+      </div>
+      <div class="admin-card-subtitle">
+        状态由机器端养号回调自动回写，首次运行养号调度时自动建立
+      </div>
     </div>
     <div class="admin-card-header-right">
-      <span class="admin-tag">共 <%= @states.total_count %> 个</span>
+      <span class="admin-tag">
+        共 <%= @states.total_count %> 个
+      </span>
     </div>
+  </div>
+
+  <div class="admin-filter-form">
+    <%= search_form_for [:admin, @q], class: "admin-filter-form" do |f| %>
+      <div class="admin-filter-group">
+        <label class="admin-filter-label">浏览器</label>
+        <%= f.search_field :profile_name_cont, class: "admin-input admin-filter-input", placeholder: "搜索浏览器名..." %>
+      </div>
+      <div class="admin-filter-group">
+        <label class="admin-filter-label">状态</label>
+        <%= f.searchable_select :status_eq, RedditNurtureState::RESULT_LABELS.map { |k, v| [v, k] }, { include_blank: "所有状态" }, class: "admin-input admin-filter-input" %>
+      </div>
+      <div class="admin-filter-group">
+        <label class="admin-filter-label">启用</label>
+        <%= f.searchable_select :enabled_eq, [["启用", "true"], ["停用", "false"]], { include_blank: "全部" }, class: "admin-input admin-filter-input" %>
+      </div>
+      <div style="margin-left: auto;">
+        <%= f.submit "筛选", class: "admin-button-primary" %>
+        <%= link_to "重置", admin_reddit_nurture_states_path, class: "admin-button-secondary" %>
+      </div>
+    <% end %>
   </div>
 
   <% if @states.any? %>
@@ -36,23 +63,54 @@
         </thead>
         <tbody>
           <% @states.each do |s| %>
+            <% st = s.status_style %>
             <tr>
               <td><%= s.id %></td>
-              <td><%= s.profile_name %></td>
-              <td><%= s.browser&.machine_host || '—' %></td>
-              <td><span style="color: <%= status_colors[s.status.to_s] || '#94a3b8' %>;"><%= s.status_label %></span></td>
+              <td>
+                <% if s.browser %>
+                  <%= link_to s.profile_name, admin_browser_path(s.browser), class: "admin-link-quiet" %>
+                <% else %>
+                  <span class="admin-label-muted"><%= s.profile_name %></span>
+                <% end %>
+              </td>
+              <td>
+                <span class="admin-label-muted"><%= s.browser&.machine_host || '-' %></span>
+              </td>
+              <td>
+                <span class="admin-pill-status" style="background: <%= st[:bg] %>; color: <%= st[:color] %>;"><%= st[:label] %></span>
+              </td>
               <td><%= s.nurture_count %></td>
-              <td><%= s.last_nurture_at&.strftime('%m-%d %H:%M') || '—' %></td>
-              <td><%= s.nurturing ? '是' : '—' %></td>
-              <td><%= s.enabled ? '是' : '否' %></td>
-              <td><%= link_to '详情', admin_reddit_nurture_state_path(s), class: 'admin-button-secondary' %></td>
+              <td>
+                <span class="admin-label-muted"><%= s.last_nurture_at&.strftime("%m-%d %H:%M") || '-' %></span>
+              </td>
+              <td>
+                <% if s.nurturing %>
+                  <span class="admin-pill-status" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">执行中</span>
+                <% else %>
+                  <span class="admin-label-muted">-</span>
+                <% end %>
+              </td>
+              <td>
+                <% if s.enabled %>
+                  <span class="admin-pill-status" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">启用</span>
+                <% else %>
+                  <span class="admin-pill-status" style="background: rgba(156, 163, 175, 0.1); color: #9ca3af;">停用</span>
+                <% end %>
+              </td>
+              <td>
+                <%= link_to "详情", admin_reddit_nurture_state_path(s), class: "admin-link-quiet", style: "color: var(--accent);" %>
+              </td>
             </tr>
           <% end %>
         </tbody>
       </table>
     </div>
-    <%= paginate @states %>
+    <div class="admin-pagination">
+      <%= paginate @states %>
+    </div>
   <% else %>
-    <div class="admin-empty">暂无 Reddit 养号账号（首次运行养号调度后自动建立）</div>
+    <div class="admin-empty-state">
+      暂无 Reddit 养号账号（首次运行养号调度后自动建立）。
+    </div>
   <% end %>
 </div>
