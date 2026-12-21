@@ -2,15 +2,15 @@
 #
 # Table name: reddit_nurture_logs
 #
-#  id                       :bigint           not null, primary key
-#  reddit_nurture_state_id  :bigint           not null
-#  browser_id               :bigint
-#  result                   :string(255)
-#  info                     :text(65535)
-#  machine                  :string(255)
-#  executed_at              :datetime
-#  created_at               :datetime         not null
-#  updated_at               :datetime         not null
+#  id                                                                                      :bigint           not null, primary key
+#  executed_at(养号执行时间)                                                               :datetime
+#  info(机器端原始返回信息)                                                                :text(65535)
+#  machine(机器域名快照)                                                                   :string(255)
+#  result(结果分类（normal/human_verify/network_banned/not_logged_in/unknown/nav_failed）) :string(255)
+#  created_at                                                                              :datetime         not null
+#  updated_at                                                                              :datetime         not null
+#  browser_id(浏览器快照)                                                                  :bigint
+#  reddit_nurture_state_id(关联养号状态)                                                   :bigint           not null
 #
 # Indexes
 #
