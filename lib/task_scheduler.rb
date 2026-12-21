@@ -562,6 +562,9 @@ class TaskScheduler
 			# 养号任务：执行中超时且机器端丢失 → 标记失败（养号无重新分配语义）
 			WarmupTask.where(id: id, status: :executing)
 			          .update_all(status: :failed, error_msg: '机器端任务丢失（超时未回调且查询不到）', executed_at: Time.current)
+		elsif model_name == 'RedditNurtureState'
+			# Reddit 养号：机器端任务丢失 → 重置 nurturing 标记，下次可重新下发
+			RedditNurtureState.where(id: id).update_all(nurturing: false)
 		else
 			task_model = model_name.safe_constantize
 			return unless task_model.is_a?(Class) && task_model < ApplicationRecord && WorkMode.for_model(task_model)

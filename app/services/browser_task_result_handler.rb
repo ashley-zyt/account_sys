@@ -24,6 +24,7 @@ class BrowserTaskResultHandler
 
     case model_name
     when 'WarmupTask'      then handle_warmup(id, status, message)
+    when 'RedditNurtureState' then handle_reddit_nurture(id, status, message)
     when 'Account'         then handle_fetch(ref, status, message, result)
     when 'kol_message'     then handle_kol_send(id, status, message)
     when 'kol_contact'     then handle_kol_reply(id, status, message, result)
@@ -126,6 +127,36 @@ class BrowserTaskResultHandler
     end
 
     { type: 'success', message: '已更新任务状态' }
+  end
+
+  # Reddit 养号/状态检测回调：按 id 定位 RedditNurtureState，回写状态分类 + 累计次数。
+  # 无论机器端 status 是 success 还是 error，都按 message（info）做状态分类，
+  # 因为 Reddit 的「状态检测」在各类结果下都算检测完成，只是检测到的状态不同。
+  def self.handle_reddit_nurture(id, status, message)
+    state = RedditNurtureState.find_by(id: id)
+    return { type: 'success', message: 'Reddit 养号状态不存在，忽略' } unless state
+
+    result = RedditNurtureScheduler.classify(message.to_s)
+
+    RedditNurtureLog.create!(
+      reddit_nurture_state_id: state.id,
+      browser_id: state.browser_id,
+      result: result,
+      info: message,
+      machine: state.browser&.machine_host,
+      executed_at: Time.current
+    )
+
+    state.update!(
+      status: result,
+      last_info: message,
+      last_nurture_at: Time.current,
+      nurture_count: state.nurture_count.to_i + 1,
+      nurturing: false
+    )
+
+    Rails.logger.info "[BrowserTaskResult] Reddit 养号 #{state.profile_name} 回调：#{result}"
+    { type: 'success', message: '已更新 Reddit 养号状态' }
   end
 
   # 养号回调：更新 WarmupTask + warmup_profile
