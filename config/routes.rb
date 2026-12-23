@@ -275,7 +275,11 @@ Rails.application.routes.draw do
       end
     end
     # Reddit 养号模块（一个浏览器对应一个 Reddit 账号）
-    resources :reddit_nurture_states, only: [:index, :show]
+    resources :reddit_nurture_states, only: [:index, :show] do
+      member do
+        post :nurture
+      end
+    end
     # KOL 限制统一管理：账号休眠、联系方式停用、每日尝试上限
     resources :restrictions, only: [:index] do
       collection do
