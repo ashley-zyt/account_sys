@@ -7,8 +7,10 @@
 # 异步：async: true 下发，机器端立即返回 accepted + task_id，登记 BrowserTaskRecord 供后台查进度；
 #       完成后回调 /api/v1/browser_tasks/result，由 BrowserTaskResultHandler.handle_reddit_nurture 回写状态。
 class RedditNurtureScheduler
-  # 每轮最多下发几个账号
-  NURTURE_PER_RUN = 5
+  # 参与定时养号的机器（机器A / 机器B）
+  MACHINES = %w[agclienta.juzhiic.com agclientb.juzhiic.com].freeze
+  # 每台机器每轮最多下发几个账号
+  PER_MACHINE = 6
   # 异步下发立即返回，超时不必给足（区别于同步养号要等执行完）
   DISPATCH_TIMEOUT_SECONDS = 60
 
@@ -22,37 +24,44 @@ class RedditNurtureScheduler
   ].freeze
 
   class << self
-    # 统一入口（由 schedule.rb 每天定时调用）
+    # 统一入口（由 schedule.rb 每小时 05 分定时调用）：逐台机器下发
     def run
-      browsers = Browser.joins(:machine)
-                        .where.not("browsers.profile_name LIKE ?", "%云手机%")
-                        .where.not(machines: { host: [nil, ""] })
-                        .to_a
+      MACHINES.each do |machine_host|
+        begin
+          run_for_machine(machine_host)
+        rescue => e
+          Rails.logger.error "[RedditNurture] 机器 #{machine_host} 调度异常: #{e.class} #{e.message}"
+        end
+      end
+    end
 
-      if browsers.empty?
-        Rails.logger.info "[RedditNurture] 没有可养号的浏览器，跳过"
+    # 单台机器：先确认无执行中任务，再下发 PER_MACHINE 个状态正常的账号（最久未养号优先）
+    def run_for_machine(machine_host)
+      # 1. 该机器已有执行中的养号任务（nurturing=true）→ 跳过本轮
+      if RedditNurtureState.joins(browser: :machine)
+                           .where(machines: { host: machine_host }, nurturing: true)
+                           .exists?
+        Rails.logger.info "[RedditNurture] 机器 #{machine_host} 有执行中的养号任务，本轮跳过"
         return
       end
 
-      # 1:1 建立状态（首次轮询自动建），只保留「状态正常」的账号（状态正常即启用养号）
-      states = browsers.map do |b|
-        s = RedditNurtureState.find_or_create_by!(browser_id: b.id) do |st|
-          st.profile_name = b.profile_name
-        end
-        s.status == 'normal' ? s : nil
-      end.compact
+      # 2. 该机器上「状态正常」且未进行中的账号，最久未养号优先取 PER_MACHINE 个
+      states = RedditNurtureState.joins(browser: :machine)
+                                 .where(machines: { host: machine_host })
+                                 .where(status: 'normal', nurturing: false)
+                                 .order(Arel.sql("last_nurture_at IS NULL DESC, last_nurture_at ASC"))
+                                 .limit(PER_MACHINE)
+                                 .to_a
 
-      # 排除「进行中」的，最久未养号优先，取前 N 个
-      targets = states.select { |s| !s.nurturing }
-                      .sort_by { |s| s.last_nurture_at || Time.at(0) }
-                      .first(NURTURE_PER_RUN)
-
-      dispatched = 0
-      targets.each do |state|
-        dispatched += 1 if dispatch(state)
+      if states.empty?
+        Rails.logger.info "[RedditNurture] 机器 #{machine_host} 无「状态正常」的可用账号"
+        return
       end
 
-      Rails.logger.info "[RedditNurture] 本轮下发完成（#{dispatched}/#{targets.size} 个）"
+      dispatched = 0
+      states.each { |s| dispatched += 1 if dispatch(s) }
+
+      Rails.logger.info "[RedditNurture] 机器 #{machine_host} 本轮下发 #{dispatched}/#{states.size} 个养号任务"
     end
 
     # 异步下发单个浏览器的 Reddit 养号/状态检测。

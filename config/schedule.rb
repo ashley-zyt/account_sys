@@ -178,6 +178,15 @@ every 1.hour do
 end
 
 
+# ==================== Reddit 养号 ====================
+# 每小时 05 分：逐台机器（机器A/机器B）检查是否有执行中任务，无则各下发 6 个状态正常的账号，
+# 按「最久未养号优先」轮转。
+set :output, "log/reddit_nurture.log"
+every :hour, at: 5 do
+  runner 'RedditNurtureScheduler.run'
+end
+
+
 # ==================== KOL 自动化触达与管理 ====================
 # 每小时扫描待联系/联系中队列：发消息、切换联系方式、处理监测到期
 set :output, "log/kol_scheduler.log"
