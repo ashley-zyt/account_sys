@@ -136,7 +136,13 @@ class BrowserTaskResultHandler
     state = RedditNurtureState.find_by(id: id)
     return { type: 'success', message: 'Reddit 养号状态不存在，忽略' } unless state
 
-    result = RedditNurtureScheduler.classify(message.to_s)
+    # 机器端 status=success 表示检测通过（正常登录）；非 success 时才按 info 关键词分类。
+    # 注意：机器端目前有时只回 status 不回 message（info 为空），必须依赖 status 兜底，否则会误判为 unknown。
+    result = if status.to_s == 'success'
+               'normal'
+             else
+               RedditNurtureScheduler.classify(message.to_s)
+             end
 
     RedditNurtureLog.create!(
       reddit_nurture_state_id: state.id,
