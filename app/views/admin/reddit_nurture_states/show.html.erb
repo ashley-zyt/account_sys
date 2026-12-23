@@ -52,7 +52,7 @@
       <span class="admin-detail-value"><%= @state.last_nurture_at&.strftime("%Y-%m-%d %H:%M:%S") || '-' %></span>
     </div>
     <div class="admin-detail-item">
-      <span class="admin-detail-label">最近检测信息</span>
+      <span class="admin-detail-label">最近养号动作</span>
       <span class="admin-detail-value"><%= @state.last_info.presence || '-' %></span>
     </div>
   </div>
@@ -65,7 +65,7 @@
         养号记录
       </div>
       <div class="admin-card-subtitle">
-        每次养号/状态检测一条记录
+        每次养号一条记录
       </div>
     </div>
   </div>

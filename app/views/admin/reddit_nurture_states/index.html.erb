@@ -88,7 +88,7 @@
               <td>
                 <div style="display: flex; gap: 8px;">
                   <%= link_to "详情", admin_reddit_nurture_state_path(s), class: "admin-link-quiet", style: "color: var(--accent);" %>
-                  <%= link_to "执行养号", nurture_admin_reddit_nurture_state_path(s), data: { turbo_method: :post, turbo_confirm: "确定要检测该账号的最新状态吗？" }, class: "admin-link-quiet", style: "color: var(--accent);" %>
+                  <%= link_to "执行养号", nurture_admin_reddit_nurture_state_path(s), data: { turbo_method: :post, turbo_confirm: "确定要对该账号执行养号吗？" }, class: "admin-link-quiet", style: "color: var(--accent);" %>
                 </div>
               </td>
             </tr>
