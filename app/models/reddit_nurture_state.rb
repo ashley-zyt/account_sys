@@ -30,10 +30,10 @@ class RedditNurtureState < ApplicationRecord
   STATUS_STYLES = {
     'normal'          => { label: '正常登录', bg: 'rgba(34, 197, 94, 0.1)', color: '#22c55e' },
     'human_verify'    => { label: '人机验证', bg: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' },
-    'network_banned'  => { label: '网络封禁', bg: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' },
+    'network_banned'  => { label: '账号封禁', bg: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' },
     'not_logged_in'   => { label: '未登录', bg: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' },
     'unknown'         => { label: '待人工验证', bg: 'rgba(156, 163, 175, 0.1)', color: '#9ca3af' },
-    'nav_failed'      => { label: '导航失败', bg: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }
+    'nav_failed'      => { label: '网络问题', bg: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }
   }.freeze
 
   RESULT_LABELS = STATUS_STYLES.transform_values { |v| v[:label] }.freeze
