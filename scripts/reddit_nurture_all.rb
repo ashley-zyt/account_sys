@@ -8,7 +8,7 @@
 # 用法：
 #   bundle exec rails runner scripts/reddit_nurture_all.rb
 
-states = RedditNurtureState.where(enabled: true).includes(:browser).order(:id).to_a
+states = RedditNurtureState.includes(:browser).order(:id).to_a
 
 if states.empty?
   puts "暂无 Reddit 养号账号（首次运行前，可先用脚本遍历浏览器自动建立）"

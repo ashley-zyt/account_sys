@@ -3,7 +3,6 @@
 # Table name: reddit_nurture_states
 #
 #  id                                                                                                  :bigint           not null, primary key
-#  enabled(是否参与养号轮询)                                                                           :boolean          default(TRUE), not null
 #  last_info(最近一次机器端返回的 info)                                                                :text(65535)
 #  last_nurture_at(上次养号时间（决定轮转顺序）)                                                       :datetime
 #  nurture_count(累计养号次数（= 浏览次数）)                                                           :integer          default(0), not null
@@ -17,7 +16,6 @@
 # Indexes
 #
 #  index_reddit_nurture_states_on_browser_id       (browser_id) UNIQUE
-#  index_reddit_nurture_states_on_enabled          (enabled)
 #  index_reddit_nurture_states_on_last_nurture_at  (last_nurture_at)
 #
 class RedditNurtureState < ApplicationRecord
@@ -47,7 +45,7 @@ class RedditNurtureState < ApplicationRecord
   end
 
   def self.ransackable_attributes(auth_object = nil)
-    %w[id browser_id profile_name enabled status last_nurture_at nurture_count created_at updated_at]
+    %w[id browser_id profile_name status last_nurture_at nurture_count created_at updated_at]
   end
 
   def self.ransackable_associations(auth_object = nil)

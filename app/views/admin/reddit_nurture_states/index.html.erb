@@ -34,10 +34,6 @@
         <label class="admin-filter-label">状态</label>
         <%= f.searchable_select :status_eq, RedditNurtureState::RESULT_LABELS.map { |k, v| [v, k] }, { include_blank: "所有状态" }, class: "admin-input admin-filter-input" %>
       </div>
-      <div class="admin-filter-group">
-        <label class="admin-filter-label">启用</label>
-        <%= f.searchable_select :enabled_eq, [["启用", "true"], ["停用", "false"]], { include_blank: "全部" }, class: "admin-input admin-filter-input" %>
-      </div>
       <div style="margin-left: auto;">
         <%= f.submit "筛选", class: "admin-button-primary" %>
         <%= link_to "重置", admin_reddit_nurture_states_path, class: "admin-button-secondary" %>
@@ -57,7 +53,6 @@
             <th>累计养号次数</th>
             <th>上次养号时间</th>
             <th>进行中</th>
-            <th>启用</th>
             <th>操作</th>
           </tr>
         </thead>
@@ -88,13 +83,6 @@
                   <span class="admin-pill-status" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">执行中</span>
                 <% else %>
                   <span class="admin-label-muted">-</span>
-                <% end %>
-              </td>
-              <td>
-                <% if s.enabled %>
-                  <span class="admin-pill-status" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">启用</span>
-                <% else %>
-                  <span class="admin-pill-status" style="background: rgba(156, 163, 175, 0.1); color: #9ca3af;">停用</span>
                 <% end %>
               </td>
               <td>

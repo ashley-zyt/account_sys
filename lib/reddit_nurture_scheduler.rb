@@ -34,12 +34,12 @@ class RedditNurtureScheduler
         return
       end
 
-      # 1:1 建立状态（首次轮询自动建），只保留启用中的
+      # 1:1 建立状态（首次轮询自动建），只保留「状态正常」的账号（状态正常即启用养号）
       states = browsers.map do |b|
         s = RedditNurtureState.find_or_create_by!(browser_id: b.id) do |st|
           st.profile_name = b.profile_name
         end
-        s.enabled ? s : nil
+        s.status == 'normal' ? s : nil
       end.compact
 
       # 排除「进行中」的，最久未养号优先，取前 N 个
