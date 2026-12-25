@@ -10,7 +10,7 @@ class RedditNurtureScheduler
   # 参与定时养号的机器（机器A / 机器B）
   MACHINES = %w[agclienta.juzhiic.com agclientb.juzhiic.com].freeze
   # 每台机器每轮最多下发几个账号
-  PER_MACHINE = 6
+  PER_MACHINE = 5
   # 异步下发立即返回，超时不必给足（区别于同步养号要等执行完）
   DISPATCH_TIMEOUT_SECONDS = 60
 
