@@ -51,4 +51,56 @@ class RedditNurtureState < ApplicationRecord
   def self.ransackable_associations(auth_object = nil)
     %w[browser]
   end
+
+  # 统计概览（Reddit 列表页顶部展示）
+  def self.statistics
+    total = count
+    status_counts = group(:status).count
+
+    total_nurture = sum(:nurture_count).to_i
+    avg_nurture = total.zero? ? 0.0 : (total_nurture.to_f / total).round(1)
+
+    today_nurture = RedditNurtureLog.where(executed_at: Time.current.all_day).count
+
+    to_abnormal, to_normal = compute_transitions
+
+    {
+      total: total,
+      status_counts: status_counts,
+      total_nurture: total_nurture,
+      avg_nurture: avg_nurture,
+      today_nurture: today_nurture,
+      to_abnormal: to_abnormal,
+      to_normal: to_normal
+    }
+  end
+
+  # 状态流转（最近一轮）：对比每个账号最近两次养号的 result。
+  # @return [Array<Integer>] [正常→异常 数量, 异常→正常（恢复）数量]
+  def self.compute_transitions
+    rows = RedditNurtureLog.order(executed_at: :desc, id: :desc)
+                           .pluck(:reddit_nurture_state_id, :result)
+
+    # rows 已按时间倒序，取每个账号前两条
+    last_two = {}
+    rows.each do |state_id, result|
+      arr = (last_two[state_id] ||= [])
+      arr << result if arr.size < 2
+    end
+
+    to_abnormal = 0
+    to_normal = 0
+    last_two.each_value do |results|
+      next if results.size < 2
+      prev = results[1]   # 上一次
+      latest = results[0] # 最近一次
+      if prev == 'normal' && latest != 'normal'
+        to_abnormal += 1
+      elsif prev != 'normal' && latest == 'normal'
+        to_normal += 1
+      end
+    end
+
+    [to_abnormal, to_normal]
+  end
 end

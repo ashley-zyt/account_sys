@@ -2,6 +2,7 @@ class Admin::RedditNurtureStatesController < Admin::BaseController
   def index
     @q = RedditNurtureState.ransack(params[:q])
     @states = @q.result.includes(:browser).order(updated_at: :desc).page(params[:page])
+    @stats = RedditNurtureState.statistics
   end
 
   def show

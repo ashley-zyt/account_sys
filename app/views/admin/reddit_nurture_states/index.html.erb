@@ -11,6 +11,34 @@
   <div class="admin-card-header">
     <div>
       <div class="admin-card-title">
+        统计概览
+      </div>
+    </div>
+  </div>
+  <div style="padding: 0 20px 20px;">
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+      <span class="admin-tag">总账号 <%= @stats[:total] %></span>
+      <% RedditNurtureState::STATUS_STYLES.each do |key, st| %>
+        <% cnt = @stats[:status_counts][key].to_i %>
+        <span class="admin-pill-status" style="background: <%= st[:bg] %>; color: <%= st[:color] %>;"><%= st[:label] %> <%= cnt %></span>
+      <% end %>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; color: #cbd5e1; font-size: 13px;">
+      <span>累计养号次数：<%= @stats[:total_nurture] %></span>
+      <span>平均每账号：<%= @stats[:avg_nurture] %> 次</span>
+      <span>今日养号：<%= @stats[:today_nurture] %> 次</span>
+    </div>
+    <div style="display: flex; gap: 16px; font-size: 13px; color: #cbd5e1;">
+      <span>最近一轮 正常→异常：<span style="color: #ef4444;"><%= @stats[:to_abnormal] %></span> 个</span>
+      <span>异常→正常（恢复）：<span style="color: #22c55e;"><%= @stats[:to_normal] %></span> 个</span>
+    </div>
+  </div>
+</div>
+
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div>
+      <div class="admin-card-title">
         Reddit 养号账号
       </div>
       <div class="admin-card-subtitle">
