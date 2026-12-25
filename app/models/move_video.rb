@@ -326,7 +326,7 @@ class MoveVideo < ApplicationRecord
     { tasks_deleted: tasks_deleted, videos_reset: videos_reset }
   end
 
-  # 每晚 23:00 重建下载优先级：统计各「下载驱动模式」（搬运混剪 + 纯搬运）各主题库存可用天数，
+  # 每晚 23:00 重建下载优先级：统计各「下载驱动模式」（搬运剪映 + 搬运混剪 + 纯搬运）各主题库存可用天数，
   # 按无库存→低天数→高天数排序写文件（多平台取最缺的那个平台为准）。
   # @return [Array<String>] 排序后的主题名数组
   def self.rebuild_download_order!(date: Date.today)
@@ -334,7 +334,7 @@ class MoveVideo < ApplicationRecord
     repair_broken_pure_move_sources!
 
     # 参与下载优先级统计的资源队列：都直接消费 move_videos 源视频
-    task_models = [HunjianTask, PureMoveTask]
+    task_models = [HunjianTask, PureMoveTask, MoveTask]
 
     account_counts = {}
     pending_counts = {}
