@@ -23,6 +23,7 @@
           <tr>
             <th>主题</th>
             <th>账号数</th>
+            <th>采集进度</th>
             <th>待下载</th>
             <th>对标账号</th>
             <th>操作</th>
@@ -30,12 +31,37 @@
         </thead>
         <tbody>
           <% @themes.each do |theme| %>
+            <% status = @collection_status[theme.id] %>
             <tr>
               <td><%= theme.name %></td>
               <td><%= theme.source_accounts_array.size %></td>
+              <td>
+                <% if status %>
+                  已采集 <span style="color: #22c55e;"><%= status[:collected] %></span> / <%= status[:collected] + status[:uncollected] %>
+                  <% if status[:uncollected] > 0 %>
+                    <span style="color: #f59e0b;">（未采集 <%= status[:uncollected] %>）</span>
+                  <% end %>
+                <% else %>
+                  <span class="admin-label-muted">-</span>
+                <% end %>
+              </td>
               <td><%= @pending_counts[theme.name] || 0 %></td>
               <td>
-                <span class="admin-label-muted" title="<%= theme.source_accounts.to_s %>"><%= theme.source_accounts.present? ? theme.source_accounts.truncate(60) : '未配置' %></span>
+                <% if status && status[:statuses].any? %>
+                  <details>
+                    <summary style="cursor: pointer;"><%= status[:statuses].size %> 个账号</summary>
+                    <ul style="margin: 8px 0 0; padding-left: 0; list-style: none;">
+                      <% status[:statuses].each do |s| %>
+                        <li style="margin-bottom: 4px;">
+                          <span style="color: <%= s[:collected] ? '#22c55e' : '#f59e0b' %>;"><%= s[:collected] ? '✓ 已采集' : '✗ 未采集' %></span>
+                          <span class="admin-label-muted"><%= s[:url] %></span>
+                        </li>
+                      <% end %>
+                    </ul>
+                  </details>
+                <% else %>
+                  <span class="admin-label-muted">未配置</span>
+                <% end %>
               </td>
               <td>
                 <button type="button" onclick="openEditSourceAccountsModal(<%= theme.id %>)" style="padding: 4px 10px; font-size: 11px; background-color: #3b82f6; color: white; border-radius: 4px; border: none; cursor: pointer;">编辑对标账号</button>

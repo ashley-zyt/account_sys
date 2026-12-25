@@ -50,6 +50,7 @@ class Admin::ThemesController < Admin::BaseController
     # 有对标账号的排前面，其余按名称排序
     @themes = Theme.order(Arel.sql("(source_accounts IS NULL OR source_accounts = '') ASC, name ASC"))
     @pending_counts = MoveVideo.pending_download.group(:theme).count
+    @collection_status = collection_status_by_theme(@themes)
   end
 
   def edit_source_accounts
@@ -85,6 +86,30 @@ class Admin::ThemesController < Admin::BaseController
   end
 
   private
+
+  # 每个主题的对标账号采集状态：已采集 = 该链接在 move_videos.source_account_url 里出现过。
+  # @return [Hash] { theme_id => { statuses: [{url:, collected:}], collected:, uncollected: } }
+  def collection_status_by_theme(themes)
+    collected_set = {}
+    MoveVideo.where.not(source_account_url: [nil, ''])
+             .distinct
+             .pluck(:source_account_url)
+             .each { |url| collected_set[url] = true }
+
+    result = {}
+    themes.each do |theme|
+      urls = theme.source_accounts_array
+      next if urls.empty?
+      statuses = urls.map { |url| { url: url, collected: collected_set.key?(url) } }
+      collected = statuses.count { |s| s[:collected] }
+      result[theme.id] = {
+        statuses: statuses,
+        collected: collected,
+        uncollected: urls.size - collected
+      }
+    end
+    result
+  end
 
   def set_theme
     @theme = Theme.find(params[:id])
