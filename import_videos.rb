@@ -9,7 +9,7 @@
 require_relative "config/environment"
 require "cgi"
 
-SOURCE_URL    = "https://www.douyin.com/user/MS4wLjABAAAAPZNmFroK5J0Q9O-H_yooQl_n6sx7jqghMtvncZIDxsX9KdTQp6DsFKZQDgpTbYvS?from_tab_name=main&vid=7644151715096218233"  # ← 改成实际对标账号主页链接
+SOURCE_URL    = "https://www.douyin.com/user/MS4wLjABAAAAkd2e9jBuO-IXa8Y_1M35Y4kAbTiWM1tyi4eHLNXObfk"  # ← 改成实际对标账号主页链接
 HTML_FILE_PATH = Rails.root.join("source.txt")
 
 unless File.exist?(HTML_FILE_PATH)
