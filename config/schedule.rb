@@ -307,6 +307,14 @@ every :day, at: '23:00' do
   runner 'MoveVideo.rebuild_download_order!'
 end
 
+# ==================== 剪映生产优先级 ====================
+# 每晚 23:00 统计「剪映」与「搬运剪映」两个模式（共享同一生产资源）的成品库存，
+# 判断哪个模式更缺资源，写 storage/production_priority.json 告知生产方优先制作哪个模式/主题。
+set :output, "log/production_priority.log"
+every :day, at: '23:00' do
+  runner 'ProductionPriority.rebuild!'
+end
+
 # ==================== 视频存储清理 ====================
 # 每周日下午 14:00（避开各平台发布窗口）：
 #   ① clean_published_queues：清成品资源队列中「无账号平台的孤儿记录」+「全终态成片的 OSS 文件」

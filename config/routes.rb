@@ -390,6 +390,8 @@ Rails.application.routes.draw do
       post "publish/upload_signature", to: "direct_publish#upload_signature"
       # 搬运视频按ID范围查询
       get "move_video_queries", to: "move_video_queries#index"
+      # 剪映生产优先级：告知生产方优先制作哪个工作模式、哪个主题
+      get "production_priority", to: "production_priority#show"
     end
   end
 
