@@ -278,6 +278,7 @@ Rails.application.routes.draw do
     resources :reddit_nurture_states, only: [:index, :show] do
       member do
         post :nurture
+        post :update_status
       end
     end
     # KOL 限制统一管理：账号休眠、联系方式停用、每日尝试上限

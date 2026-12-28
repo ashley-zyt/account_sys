@@ -17,7 +17,15 @@
         浏览器对应 Reddit 账号的养号状态
       </div>
     </div>
-    <div class="admin-card-header-right">
+    <div class="admin-card-header-right" style="display: flex; gap: 8px; align-items: center;">
+      <%= form_with url: update_status_admin_reddit_nurture_state_path(@state), method: :post, local: true, style: "display: flex; gap: 6px; align-items: center;" do %>
+        <select name="status" class="admin-input" style="width: auto;">
+          <% RedditNurtureState::STATUS_STYLES.each do |key, s| %>
+            <option value="<%= key %>" <%= 'selected' if @state.status == key %>><%= s[:label] %></option>
+          <% end %>
+        </select>
+        <button type="submit" class="admin-button-primary">更新状态</button>
+      <% end %>
       <%= link_to "返回列表", admin_reddit_nurture_states_path, class: "admin-button-secondary" %>
     </div>
   </div>
