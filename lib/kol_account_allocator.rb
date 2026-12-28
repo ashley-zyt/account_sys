@@ -58,26 +58,36 @@ class KolAccountAllocator
       # 账号不存在/风控休眠中 → 直接返回 nil 停发，绝不回退其它账号。
       # 不校验 status（934 保持「浏览养护」等原状态仍可发私信），只认这个 ID。
       if platform.to_s == 'twitter'
-        pinned = Account.find_by(id: TWITTER_PINNED_ACCOUNT_ID)
-        return nil if pinned.nil?
-        return nil if pinned.kol_sleeping?
-        return nil if exclude_ids.include?(pinned.id)
-        # 渠道可用性校验（与通用逻辑一致）
-        return nil if channel.to_s == 'x_api' && !pinned.x_credential&.authorized?
-        return nil if channel.to_s != 'x_api' && (pinned.browser&.machine_host.blank? || pinned.browser&.cloud_phone?)
-        # 频控照常生效（每日上限 + 5 分钟间隔）
-        return nil if today_contact_count(pinned) >= max_contacts_per_day
-        return nil if account_recently_sent?(pinned)
-        return pinned
+        if channel.to_s == 'x_api'
+          # API 通道：固定 934（不分领域），需 X 授权
+          pinned = Account.find_by(id: TWITTER_PINNED_ACCOUNT_ID)
+          return nil if pinned.nil?
+          return nil if pinned.kol_sleeping?
+          return nil if exclude_ids.include?(pinned.id)
+          return nil unless pinned.x_credential&.authorized?
+          return nil if today_contact_count(pinned) >= max_contacts_per_day
+          return nil if account_recently_sent?(pinned)
+          return pinned
+        else
+          # 浏览器通道：同领域其他 twitter 账号（绑定浏览器、非云手机、非 934）
+          candidates = ordered_candidates('twitter').reject { |a| a.id == TWITTER_PINNED_ACCOUNT_ID }
+          candidates = filter_by_domain(candidates, domain_id) if domain_id.present?
+          candidates.each do |account|
+            next if exclude_ids.include?(account.id)
+            next if account.kol_sleeping?
+            next if today_contact_count(account) >= max_contacts_per_day
+            next if account_recently_sent?(account)
+            next if account.browser&.machine_host.blank? || account.browser&.cloud_phone?
+            return account
+          end
+          nil
+        end
       end
 
       candidates = ordered_candidates(platform)
 
       # 领域硬过滤：账号 theme 所属领域（Theme.domain_id）必须 == 目标领域，不同领域的账号直接排除
-      if domain_id.present?
-        theme_domains = Theme.where(name: candidates.map(&:theme).compact.uniq).pluck(:name, :domain_id).to_h
-        candidates = candidates.select { |a| theme_domains[a.theme] == domain_id }
-      end
+      candidates = filter_by_domain(candidates, domain_id) if domain_id.present?
 
       candidates.each do |account|
         next if exclude_ids.include?(account.id)
@@ -94,6 +104,23 @@ class KolAccountAllocator
       nil
     end
 
+    # 判断账号是否走 X API 通道：934（API 专属账号）走 API，其余走浏览器。
+    # 双通道改造后，发送/查回复/回复的通道一律按「账号」判断，不再按平台写死 twitter=API。
+    def x_api_account?(account)
+      account.present? && account.id == TWITTER_PINNED_ACCOUNT_ID
+    end
+
+    # 分配联系账号：twitter 走「934 API 优先 + 同领域浏览器补充」；其它平台走浏览器。
+    # 供自动触达 / 人工联系 / 人工回复共用（人工回复优先用历史账号时会先自行取 current_account，再落到这里兜底）。
+    def allocate_for_contact(contact, exclude_ids: [])
+      if contact.platform.to_s == 'twitter'
+        allocate(contact.platform, exclude_ids: exclude_ids, channel: :x_api, domain_id: contact.kol&.domain_id) ||
+          allocate(contact.platform, exclude_ids: exclude_ids, channel: :browser, domain_id: contact.kol&.domain_id)
+      else
+        allocate(contact.platform, exclude_ids: exclude_ids, channel: :browser, domain_id: contact.kol&.domain_id)
+      end
+    end
+
     # 发送失败/风控后永久休眠内部账号（不再自动恢复，需人工在「限制管理」页解除休眠）
     def sleep_account(account)
       account.update!(kol_sleep_until: 100.years.from_now)
@@ -103,10 +130,12 @@ class KolAccountAllocator
     # 配额耗尽时应等第二天自然日重置，而不是短时间重试空转。
     def quota_exhausted?
       SUPPORTED_PLATFORMS.all? do |platform|
-        # Twitter 固定用专属账号，配额只看它一个
+        # Twitter 双通道：934 API + 所有正常 twitter 账号（浏览器）都要算配额，两者独立并行累计
         if platform.to_s == 'twitter'
           pinned = Account.find_by(id: TWITTER_PINNED_ACCOUNT_ID)
-          account_ids = pinned.present? ? [pinned.id] : []
+          account_ids = Account.active.where(platform: 'twitter').pluck(:id)
+          account_ids << pinned.id if pinned.present?
+          account_ids.uniq!
         else
           account_ids = Account.active.where(platform: platform).pluck(:id)
         end
@@ -132,6 +161,12 @@ class KolAccountAllocator
     end
 
     private
+
+    # 领域过滤：账号 theme 所属领域（Theme.domain_id）必须 == 目标领域，不同领域的账号直接排除
+    def filter_by_domain(candidates, domain_id)
+      theme_domains = Theme.where(name: candidates.map(&:theme).compact.uniq).pluck(:name, :domain_id).to_h
+      candidates.select { |a| theme_domains[a.theme] == domain_id }
+    end
 
     # 正常 + 同平台，按「近七条发文」的平均浏览量降序；
     # 一条发文都没有的账号直接略过（不参与分配）。

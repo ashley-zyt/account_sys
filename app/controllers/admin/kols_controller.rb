@@ -272,12 +272,8 @@ class Admin::KolsController < Admin::BaseController
     return render json: { success: false, message: "回复内容不能为空" } if content.blank?
     return render json: { success: false, message: "缺少联系渠道" } if contact.nil?
 
-    # 通道统一走 x_api_channel?：twitter → X API（固定 934）；其它 → 浏览器（用历史账号）
-    if contact.x_api_channel?
-      account = KolAccountAllocator.allocate(contact.platform, channel: :x_api, domain_id: @kol.domain_id)
-    else
-      account = contact.last_outgoing_account || @kol.current_account
-    end
+    # 回复对方优先用「上次联系账号」保持对话一致（历史账号）；没有则按 934 API 优先 + 同领域浏览器补充分配
+    account = contact.last_outgoing_account || @kol.current_account || KolAccountAllocator.allocate_for_contact(contact)
     return render json: { success: false, message: "该 KOL 缺少可回复的内部账号" } if account.nil?
 
     result = KolScheduler.manual_send(@kol, contact: contact, account: account, content: content)

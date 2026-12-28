@@ -229,12 +229,8 @@ class KolScheduler
       contact ||= kol.active_contacts.first
       return { ok: false, error: "该 KOL 没有可用联系渠道" } if contact.nil?
 
-      # 通道统一走 x_api_channel?：twitter → X API（固定 934，忽略外部传入 account）；其它 → 浏览器
-      if contact.x_api_channel?
-        account = KolAccountAllocator.allocate(contact.platform, channel: :x_api, domain_id: contact.kol&.domain_id)
-      else
-        account ||= KolAccountAllocator.allocate(contact.platform, channel: :browser, domain_id: contact.kol&.domain_id)
-      end
+      # 立即联系：外部指定账号则用它；否则 twitter 走「934 API 优先 + 同领域浏览器补充」，其它平台走浏览器
+      account ||= KolAccountAllocator.allocate_for_contact(contact)
       return { ok: false, error: "该平台暂无可用的内部账号（可能已达每日上限或处于风控休眠）" } if account.nil?
 
       # 未提供自定义内容时，走模板 + 变量校验
@@ -273,12 +269,9 @@ class KolScheduler
       contact ||= kol.current_contact || kol.active_contacts.first
       return { ok: false, error: "缺少联系渠道" } if contact.nil?
 
-      # 通道统一走 x_api_channel?：twitter → X API（固定 934，忽略 current_account 及外部传入）；其它 → 浏览器
-      if contact.x_api_channel?
-        account = KolAccountAllocator.allocate(contact.platform, channel: :x_api, domain_id: contact.kol&.domain_id)
-      else
-        account ||= kol.current_account || KolAccountAllocator.allocate(contact.platform, channel: :browser, domain_id: contact.kol&.domain_id)
-      end
+      # 回复对方优先用「上次联系账号」（current_account）保持对话一致；
+      # 没有则按 twitter「934 API 优先 + 同领域浏览器补充」、其它平台浏览器分配
+      account ||= kol.current_account || KolAccountAllocator.allocate_for_contact(contact)
       return { ok: false, error: "缺少内部账号（可能已达上限或处于风控休眠）" } if account.nil?
 
       result = deliver_message(kol, contact, account, content: content, source: :manual, scenario: nil)
@@ -324,9 +317,35 @@ class KolScheduler
     # 都失败（账号异常 / API 调用错误）则返回 :exhausted，由调用方切换下一个平台
     # 返回 :success / :suspended / :exhausted
     def send_on_contact(kol, contact, scenario:)
+      # twitter 走双通道：934 API 优先 + 同领域浏览器补充；其它平台只走浏览器
+      if contact.platform.to_s == 'twitter'
+        return send_twitter_dual_channel(kol, contact, scenario)
+      end
+      send_browser_loop(kol, contact, scenario, channel: :browser)
+    end
+
+    # twitter 双通道：先 934 API，失败/不可用再回退同领域浏览器账号
+    def send_twitter_dual_channel(kol, contact, scenario)
+      api_account = KolAccountAllocator.allocate(contact.platform, channel: :x_api, domain_id: contact.kol&.domain_id)
+      if api_account
+        result = deliver_message(kol, contact, api_account, source: :auto, scenario: scenario)
+        case result
+        when :success, :async_accepted then return :success
+        when :missing_variables then return :suspended
+        when :rate_limited then return :rate_limited
+        when :target_invalid then return :exhausted
+        # account_risk / other → 换浏览器通道继续
+        end
+      end
+      send_browser_loop(kol, contact, scenario, channel: :browser)
+    end
+
+    # 单通道（浏览器）多账号重试：同平台最多尝试 max_accounts_per_platform 个账号，
+    # 都失败返回 :exhausted，由调用方切换下一个平台
+    def send_browser_loop(kol, contact, scenario, channel:)
       attempted = []
       loop do
-        account = KolAccountAllocator.allocate(contact.platform, exclude_ids: attempted, channel: contact.x_api_channel? ? :x_api : :browser, domain_id: contact.kol&.domain_id)
+        account = KolAccountAllocator.allocate(contact.platform, exclude_ids: attempted, channel: channel, domain_id: contact.kol&.domain_id)
         return :exhausted if account.nil?  # 该平台无更多可用账号（都已尝试/达上限/休眠）
         attempted << account.id
 
@@ -364,7 +383,7 @@ class KolScheduler
       end
 
       # 全局节流：X API 通道 5 分钟内已发送过私信则本轮跳过（不落库、不发送）
-      if contact.x_api_channel? && global_send_rate_limited?
+      if KolAccountAllocator.x_api_account?(account) && global_send_rate_limited?
         Rails.logger.info "[KolScheduler] X 私信全局限流（5 分钟内已发送），跳过 KOL##{kol.id}"
         return :rate_limited
       end
@@ -382,7 +401,7 @@ class KolScheduler
         occurred_at: Time.current
       )
 
-      result = if contact.x_api_channel?
+      result = if KolAccountAllocator.x_api_account?(account)
         KolXOutreach.send_message(account: account, contact: contact, content: content, message_id: message.id)
       else
         KolOutreachApi.send_single_message(

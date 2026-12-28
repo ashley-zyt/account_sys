@@ -63,8 +63,8 @@ class KolContact < ApplicationRecord
     unresponsive: 4  # 未回复（30 天窗口到期仍无回复）
   }
 
-  # 触达通道由平台本身决定（见 x_api_channel?）：twitter → X API，其它 → 浏览器。
-  # outreach_channel 字段已删除（历史遗留，曾用于标记单条联系方式走哪条通道）。
+  # 触达通道已从「平台级」改为「账号级」：实际通道由 KolAccountAllocator.x_api_account?(account) 决定
+  # （twitter 的 934 走 API，其余账号走浏览器）。outreach_channel 字段已删除（历史遗留，曾用于标记单条联系方式走哪条通道）。
 
   # 当前启用的触达平台（系统目前仅开放 X / Instagram 私信，其余平台联系方式不参与自动触达）
   ENABLED_PLATFORMS = %w[twitter instagram].freeze
@@ -131,8 +131,9 @@ class KolContact < ApplicationRecord
     %w[facebook twitter tiktok youtube instagram].include?(platform)
   end
 
-  # 是否走 X API 通道：twitter 平台固定走 X API 私信（不再看 outreach_channel）；
-  # 其它平台（instagram/tiktok/facebook 等）无 X DM 接口，一律走指纹浏览器（机器端）。
+  # 平台默认通道参考（历史遗留）：twitter 默认走 X API、其它走浏览器。
+  # 双通道改造后，实际发送/查回复/回复的通道由「账号」决定（见 KolAccountAllocator.x_api_account?），
+  # 本方法不再作为发送通道的唯一依据。
   def x_api_channel?
     platform.to_s == 'twitter'
   end
