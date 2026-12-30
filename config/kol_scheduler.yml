@@ -14,7 +14,7 @@ max_accounts_per_platform: 2
 
 # 单账号每日尝试发私信的上限（成功+失败都算一次，发满当天不再分配、次日继续）
 # 设 0 表示不限制（测试浏览器账号时用）
-max_contacts_per_day: 7
+max_contacts_per_day: 5
 
 # 同一账号两次发私信的最小间隔（分钟），设 0 表示不频控（测试浏览器账号时用）
 per_account_interval_minutes: 5
