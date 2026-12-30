@@ -244,16 +244,16 @@ class BrowserTaskResultHandler
       reason = classify_browser_send_failure(message)
       case reason
       when :account_risk
-        # 账号未登录/状态异常：休眠账号（永久）
+        # 我方账号异常（未登录/封禁）：休眠账号（永久）
         KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'account_risk')
       when :target_invalid
-        # 对方关闭私信/链接失效/页面删除：停用联系方式，不休眠账号
-        KolOutreachApi.apply_send_result(kol_message, success: false, error: "对方无法私信：#{message.presence}", reason: 'network')
+        # 对方不接收私信：停用联系方式，不休眠账号
+        KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'network')
         kol_message.kol_contact&.update!(status: :disabled)
       else
-        # 页面改版/选择器失效等环境问题：既不是账号问题、也不是对方问题，
-        # 不停用联系方式、不休眠账号，回 pending 稍后重试（等机器端修复页面适配）
-        KolOutreachApi.apply_send_result(kol_message, success: false, error: "页面改版/环境问题：#{message.presence}", reason: 'network')
+        # 系统原因（页面改版/超时等）：既不是账号问题、也不是对方问题，
+        # 不停用联系方式、不休眠账号，回 pending 稍后重试（等机器端修复）
+        KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'network')
       end
     end
     { type: 'success', message: '已更新私信发送状态' }
@@ -276,13 +276,21 @@ class BrowserTaskResultHandler
     { type: 'success', message: '已更新评论执行状态' }
   end
 
-  # 浏览器通道发私信失败分类（机器端回传 message 无结构化错误码，靠关键词判断）
+  # 浏览器通道发私信失败分类
+  # 机器端新版返回带结构化前缀（优先），旧版无前缀时按关键词兜底。
   # @return [Symbol]
-  #   :account_risk   账号问题（未登录/封禁/风控）→ 休眠 + 封禁账号
-  #   :target_invalid 对方不可达（链接失效/页面删除/私信关闭）→ 停用联系方式
-  #   :environment    页面改版/选择器失效等环境问题 → 保留联系方式稍后重试，不停用、不休眠
+  #   :account_risk   我方账号异常（[account]）→ 休眠 + 封禁账号
+  #   :target_invalid 对方不接收私信（[recipient]）→ 停用联系方式
+  #   :environment    系统原因（[system]）/页面改版等 → 保留联系方式稍后重试，不停用、不休眠
   def self.classify_browser_send_failure(message)
     msg = message.to_s
+
+    # 1. 机器端新版结构化前缀（精确区分三类，优先）
+    return :account_risk if msg.start_with?('[account]')
+    return :target_invalid if msg.start_with?('[recipient]')
+    return :environment if msg.start_with?('[system]')
+
+    # 2. 旧版兜底：按关键词判断（兼容未升级的机器端 / 历史数据）
     return :account_risk if TaskReportHelper.account_abnormal_error?(msg)
     return :target_invalid if msg.match?(TARGET_INVALID_RE)
     :environment
