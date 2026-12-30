@@ -16,8 +16,8 @@ class KolAccountAllocator
   # 同一账号两次发送私信的最小间隔，避免同一账号短时间高频发送
   PER_ACCOUNT_INTERVAL = 5.minutes
   CONFIG_PATH = Rails.root.join('config/kol_scheduler.yml')
-  # 当前已接通 twitter / tiktok / instagram / facebook
-  SUPPORTED_PLATFORMS = %w[twitter tiktok instagram facebook].freeze
+  # 当前只接通 twitter 私信（其它平台暂不联系）
+  SUPPORTED_PLATFORMS = %w[twitter].freeze
   # 无发文数据、无需按浏览量评分的平台（直接返回全部正常账号）
   SKIP_POST_SCORING_PLATFORMS = %w[facebook].freeze
   # Twitter 平台专属发信账号：所有 twitter 联系方式固定用该账号发；

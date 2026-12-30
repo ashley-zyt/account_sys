@@ -67,7 +67,8 @@ class KolContact < ApplicationRecord
   # （twitter 的 934 走 API，其余账号走浏览器）。outreach_channel 字段已删除（历史遗留，曾用于标记单条联系方式走哪条通道）。
 
   # 当前启用的触达平台（系统目前仅开放 X / Instagram 私信，其余平台联系方式不参与自动触达）
-  ENABLED_PLATFORMS = %w[twitter instagram].freeze
+  # 系统当前只支持 twitter 主动私信，其它平台（instagram/telegram 等）先不联系
+  ENABLED_PLATFORMS = %w[twitter].freeze
 
   # 是否可参与自动触达（状态可用 + 开启私信 + 平台已启用 + 账号池支持）
   def outreach_usable?
