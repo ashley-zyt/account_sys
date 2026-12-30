@@ -565,6 +565,20 @@ class TaskScheduler
 		elsif model_name == 'RedditNurtureState'
 			# Reddit 养号：机器端任务丢失 → 重置 nurturing 标记，下次可重新下发
 			RedditNurtureState.where(id: id).update_all(nurturing: false)
+		elsif model_name == 'kol_message'
+			# KOL 发私信：queued 超时且机器端丢失 → 标 sent_timeout + 释放卡在「联系中」的 contact/KOL
+			message = KolMessage.find_by(id: id)
+			return unless message && message.queued?
+			message.update!(status: :sent_timeout, error_msg: '机器端任务丢失（对账重置）')
+			contact = message.kol_contact
+			kol = message.kol
+			if contact&.contacting?
+				contact.update!(status: :active, monitor_until: nil, next_poll_at: nil)
+				kol.update!(status: :pending, next_action_at: nil) if kol && kol.status.to_s == 'contacting'
+			end
+		elsif model_name == 'kol_contact'
+			# KOL 查回复：查回复是轮询，机器端丢失不影响业务状态（下次重查），无需业务重置
+			return
 		else
 			task_model = model_name.safe_constantize
 			return unless task_model.is_a?(Class) && task_model < ApplicationRecord && WorkMode.for_model(task_model)

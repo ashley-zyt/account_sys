@@ -1,0 +1,13 @@
+# 异步任务类型的超时阈值（秒）：下发到机器端后，超过该时长仍未回调，由 AsyncTaskReconciler 对账。
+# 各类型可独立配置；未配置的类型回退到 default。
+nurture: 1800            # 养号：30 分钟
+fetch: 1800              # 采集：30 分钟
+send_message: 21600      # KOL 发私信：6 小时
+check_reply: 3600        # KOL 查回复：1 小时
+twitter_comment: 1800    # 评论：30 分钟
+facebook_publish: 2700   # Facebook 发布：45 分钟
+twitter_publish: 2700    # X 发布：45 分钟
+youtube_publish: 2700    # YouTube 发布：45 分钟
+tiktok_publish: 2700     # TikTok 发布：45 分钟
+instagram_publish: 2700  # Instagram 发布：45 分钟
+default: 2700            # 默认：45 分钟

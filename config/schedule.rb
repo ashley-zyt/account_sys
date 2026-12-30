@@ -39,6 +39,14 @@ every 10.minutes do
   runner 'TaskScheduler.check_timeout_tasks'
 end
 
+# ==================== 统一异步任务对账 ====================
+# 每 5 分钟对账一次：下发超时（按 config/async_task_timeouts.yml 各类型阈值）仍未回调的任务，
+# 先探测机器 /health（离线整机跳过），再查机器端真实状态补处理/重置。
+set :output, "log/async_task_reconciler.log"
+every 5.minutes do
+  runner 'AsyncTaskReconciler.run'
+end
+
 # ==================== Undetectable 暂停任务自动恢复 ====================
 # 每 5 分钟检查各机器是否有「因 Undetectable 未启动而暂停」的任务：
 #   有 → 调 POST /tasks/resume 自动恢复（熔断已清 + Undetectable 可用时，机器端会重放发布类任务）；

@@ -69,7 +69,8 @@ class BrowserTaskRecord < ApplicationRecord
   end
 
   # 下发 async 任务、机器端返回 accepted 时登记
-  def self.track!(machine_task_id:, ref:, task_type:, profile_name:, machine_ip:)
+  # timeout_seconds：该任务类型超时阈值（秒），不传则按 task_type 从 config/async_task_timeouts.yml 取默认。
+  def self.track!(machine_task_id:, ref:, task_type:, profile_name:, machine_ip:, timeout_seconds: nil)
     return if machine_task_id.blank?
     create!(
       machine_task_id: machine_task_id,
@@ -77,14 +78,16 @@ class BrowserTaskRecord < ApplicationRecord
       task_type: task_type,
       profile_name: profile_name,
       machine_ip: machine_ip,
-      status: STATUS_PENDING
+      status: STATUS_PENDING,
+      timeout_seconds: timeout_seconds || AsyncTaskTimeout.for(task_type),
+      last_seen_at: Time.current
     )
   end
 
-  # 机器端回调时更新状态
+  # 机器端回调时更新状态（状态抢占：只在仍 pending 时更新，与对账器并发时只有一方生效）
   def self.mark_result!(machine_task_id, status, message = nil)
-    rec = find_by(machine_task_id: machine_task_id)
-    return unless rec
-    rec.update!(status: (status == 'success' ? STATUS_SUCCESS : STATUS_FAILED), message: message)
+    new_status = (status == 'success' ? STATUS_SUCCESS : STATUS_FAILED)
+    where(machine_task_id: machine_task_id, status: STATUS_PENDING)
+      .update_all(status: new_status, message: message, updated_at: Time.current)
   end
 end

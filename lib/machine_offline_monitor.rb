@@ -47,8 +47,9 @@ module MachineOfflineMonitor
 
       if online
         if state.persisted? && state.offline_since.present?
-          Rails.logger.info "[MachineOfflineMonitor] #{host} 已恢复在线，结束离线周期"
+          Rails.logger.info "[MachineOfflineMonitor] #{host} 已恢复在线，结束离线周期并触发补发/对账"
           state.finish_cycle!(message: '已恢复在线')
+          recover_host(host)
         end
         return
       end
@@ -68,6 +69,15 @@ module MachineOfflineMonitor
         state.update!(notified_at: Time.current,
                       last_message: "已发离线告警（离线 #{elapsed / 60} 分钟）")
       end
+    end
+
+    # 机器恢复在线后：立即对账（补处理/重置中断丢失任务）+ 补发积压的待发布任务，
+    # 不用等下一个固定发布窗口或下一轮对账。
+    def recover_host(host)
+      AsyncTaskReconciler.run
+      PublishScheduler.run
+    rescue => e
+      Rails.logger.error "[MachineOfflineMonitor] #{host} 恢复后补发/对账异常: #{e.class} #{e.message}"
     end
 
     # 发钉钉告警（本轮只发一次，由 MachineOfflineState#notified_at 保证）
