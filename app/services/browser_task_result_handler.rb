@@ -247,9 +247,12 @@ class BrowserTaskResultHandler
         # 我方账号异常（未登录/封禁）：休眠账号（永久）
         KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'account_risk')
       when :target_invalid
-        # 对方不接收私信：停用联系方式，不休眠账号
+        # 对方不接收私信：停用联系方式（不休眠账号）；停用后若已无可私信渠道 → 置「无法联系」
         KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'network')
-        kol_message.kol_contact&.update!(status: :disabled)
+        contact = kol_message.kol_contact
+        contact&.update!(status: :disabled)
+        kol = kol_message.kol
+        kol.update!(status: :unreachable, next_action_at: nil) if kol && !kol.has_outreachable_contacts?
       else
         # 系统原因（页面改版/超时等）：既不是账号问题、也不是对方问题，
         # 不停用联系方式、不休眠账号，回 pending 稍后重试（等机器端修复）
