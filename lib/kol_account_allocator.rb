@@ -114,6 +114,17 @@ class KolAccountAllocator
       account.present? && account.id == TWITTER_PINNED_ACCOUNT_ID
     end
 
+    # 查回复通道判定（与发送通道解耦）：仅浏览器。
+    # X 的私信已升级为端到端加密（X Chat），旧接口 dm_events 只能读明文会话，加密会话整段返回空
+    # （不报错，看起来像分页 bug），导致对方回复查不到。浏览器读的是真实 X 页面，能看到加密消息，
+    # 因此查回复只用浏览器（账号需绑定可用浏览器：有 machine_host、非云手机）；无浏览器则跳过，不再退回 X API。
+    def reply_check_via_browser?(account)
+      account.present? &&
+        account.browser.present? &&
+        account.browser.machine_host.present? &&
+        !account.browser.cloud_phone?
+    end
+
     # 分配联系账号：twitter 走「934 API 优先 + 同领域浏览器补充」；其它平台走浏览器。
     # 供自动触达 / 人工联系 / 人工回复共用（人工回复优先用历史账号时会先自行取 current_account，再落到这里兜底）。
     def allocate_for_contact(contact, exclude_ids: [])

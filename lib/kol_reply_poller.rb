@@ -47,14 +47,18 @@ class KolReplyPoller
         return
       end
 
+      # 查回复已改为「仅浏览器」：X API dm_events 读不到加密会话，不再作为查回复通道。
+      # 账号没有可用浏览器时无法查回复，跳过本轮（等账号绑定浏览器后下一轮自动恢复）。
+      unless KolAccountAllocator.reply_check_via_browser?(account)
+        @stats[:skipped] += 1
+        Rails.logger.warn "[KolReplyPoller]   contact##{contact.id}(#{contact.platform}) 账号##{account.id} 无可用浏览器，跳过查回复（仅浏览器通道）"
+        return
+      end
+
       @stats[:due] += 1
       Rails.logger.info "[KolReplyPoller]   contact##{contact.id}(#{contact.platform}) 用账号##{account.id} 拉回复"
 
-      result = if KolAccountAllocator.x_api_account?(account)
-        KolXOutreach.fetch_replies(account: account, contact: contact)
-      else
-        KolOutreachApi.check_reply(platform: contact.platform, account: account, contact: contact)
-      end
+      result = KolOutreachApi.check_reply(platform: contact.platform, account: account, contact: contact)
 
       if result[:async]
         @stats[:async] += 1
