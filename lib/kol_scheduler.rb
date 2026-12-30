@@ -17,7 +17,7 @@ class KolScheduler
   # 每轮 run 最多下发到机器端（浏览器通道）的私信条数，避免机器端异步任务堆积
   MAX_BROWSER_DISPATCH_PER_RUN = 20
   # 私信下发后超过此时长仍未收到结果反馈，判定为「发送超时」并标记 sent_timeout
-  SEND_TIMEOUT_HOURS = 6
+  SEND_TIMEOUT_HOURS = 1
   # 全局私信发送间隔：任意两次发送私信至少间隔 5 分钟（5 分钟只发一次，避免高频）
   SEND_INTERVAL = 5.minutes
 
