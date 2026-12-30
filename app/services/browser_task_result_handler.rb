@@ -242,13 +242,18 @@ class BrowserTaskResultHandler
       KolOutreachApi.apply_send_result(kol_message, success: true)
     else
       reason = classify_browser_send_failure(message)
-      if reason == :account_risk
+      case reason
+      when :account_risk
         # 账号未登录/状态异常：休眠账号（永久）
         KolOutreachApi.apply_send_result(kol_message, success: false, error: message.presence, reason: 'account_risk')
-      else
-        # 对方关闭私信/主页链接有误/没找到私信功能：停用联系方式，不休眠账号
+      when :target_invalid
+        # 对方关闭私信/链接失效/页面删除：停用联系方式，不休眠账号
         KolOutreachApi.apply_send_result(kol_message, success: false, error: "对方无法私信：#{message.presence}", reason: 'network')
         kol_message.kol_contact&.update!(status: :disabled)
+      else
+        # 页面改版/选择器失效等环境问题：既不是账号问题、也不是对方问题，
+        # 不停用联系方式、不休眠账号，回 pending 稍后重试（等机器端修复页面适配）
+        KolOutreachApi.apply_send_result(kol_message, success: false, error: "页面改版/环境问题：#{message.presence}", reason: 'network')
       end
     end
     { type: 'success', message: '已更新私信发送状态' }
@@ -272,12 +277,20 @@ class BrowserTaskResultHandler
   end
 
   # 浏览器通道发私信失败分类（机器端回传 message 无结构化错误码，靠关键词判断）
-  # @return [Symbol] :account_risk（账号问题 → 休眠 + 封禁账号）/ :target_invalid（对方问题 → 停用联系方式）
+  # @return [Symbol]
+  #   :account_risk   账号问题（未登录/封禁/风控）→ 休眠 + 封禁账号
+  #   :target_invalid 对方不可达（链接失效/页面删除/私信关闭）→ 停用联系方式
+  #   :environment    页面改版/选择器失效等环境问题 → 保留联系方式稍后重试，不停用、不休眠
   def self.classify_browser_send_failure(message)
-    # 统一口径：命中账号/网络异常关键词（未登录、封禁、人机验证、代理失效等）判账号问题；
-    # 否则判「对方无法私信」（页面不可用/链接失效等），只停用联系方式、不封账号。
-    TaskReportHelper.account_abnormal_error?(message) ? :account_risk : :target_invalid
+    msg = message.to_s
+    return :account_risk if TaskReportHelper.account_abnormal_error?(msg)
+    return :target_invalid if msg.match?(TARGET_INVALID_RE)
+    :environment
   end
+
+  # 「对方不可达」明确关键词：链接失效/页面删除/私信关闭等对方侧问题。
+  # 注意：「未找到 XX 按钮/元素」这类选择器失败不再判对方问题——很可能是页面改版导致，归环境问题重试。
+  TARGET_INVALID_RE = /链接失效|链接有误|链接错误|页面已删除|页面不存在|主页不存在|账号不存在|私信关闭|私信未开启|无法私信|不能私信|对方关闭|对方拒绝|拒绝私信|DM\s*(closed|disabled)|message\s*disabled|IG_MSG2/i
 
   # 查回复回调：按 KolContact id 定位，从 result 提取 replies
   def self.handle_kol_reply(id, status, _message, result)

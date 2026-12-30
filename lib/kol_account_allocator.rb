@@ -69,8 +69,10 @@ class KolAccountAllocator
           return nil if account_recently_sent?(pinned)
           return pinned
         else
-          # 浏览器通道：同领域其他 twitter 账号（绑定浏览器、非云手机、非 934）
-          candidates = ordered_candidates('twitter').reject { |a| a.id == TWITTER_PINNED_ACCOUNT_ID }
+          # 浏览器通道：同领域其他 twitter 账号（绑定浏览器、非云手机、非 934）。
+          # 浏览器发私信不依赖发文数据，改用 browser_candidates（不评分），
+          # 避免新补充、尚未抓取发文的账号被 ordered_candidates 的「无发文即略过」排除。
+          candidates = browser_candidates('twitter').reject { |a| a.id == TWITTER_PINNED_ACCOUNT_ID }
           candidates = filter_by_domain(candidates, domain_id) if domain_id.present?
           candidates.each do |account|
             next if exclude_ids.include?(account.id)
@@ -166,6 +168,12 @@ class KolAccountAllocator
     def filter_by_domain(candidates, domain_id)
       theme_domains = Theme.where(name: candidates.map(&:theme).compact.uniq).pluck(:name, :domain_id).to_h
       candidates.select { |a| theme_domains[a.theme] == domain_id }
+    end
+
+    # 浏览器发私信候选：正常账号按「最久未使用」优先。
+    # 与 ordered_candidates 的区别：不依赖发文数据评分，新账号（无发文记录）也能参与分配。
+    def browser_candidates(platform)
+      Account.active.where(platform: platform).includes(:browser).order(:last_used_at, :id).to_a
     end
 
     # 正常 + 同平台，按「近七条发文」的平均浏览量降序；
