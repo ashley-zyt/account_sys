@@ -33,9 +33,11 @@ class KolAccountAllocator
       end
     end
 
-    # 单账号每日尝试发私信的上限（可后台配置，成功+失败都算）
+    # 单账号每日尝试发私信的上限（可后台配置，成功+失败都算）。
+    # 配置为 0 或负数表示不限制（测试浏览器账号时用）。
     def max_contacts_per_day
-      (settings['max_contacts_per_day'].presence || MAX_CONTACTS_PER_DAY).to_i
+      v = (settings['max_contacts_per_day'].presence || MAX_CONTACTS_PER_DAY).to_i
+      v <= 0 ? 1_000_000_000 : v
     end
 
     # 清除配置缓存（后台修改 yml 后调用，使新值立即生效）
@@ -233,10 +235,13 @@ class KolAccountAllocator
       ).where(created_at: Time.current.beginning_of_day..Time.current.end_of_day).count
     end
 
-    # 该账号最近一次发送私信是否距今不足 5 分钟（用最后一条 outgoing 消息的发送时间判断）
+    # 该账号最近一次发送私信是否距今不足频控间隔（默认 5 分钟，可用 per_account_interval_minutes 覆盖）。
+    # 配置为 0 或负数表示不频控（测试浏览器账号时用）。
     def account_recently_sent?(account)
+      interval_minutes = (settings['per_account_interval_minutes'].presence || (PER_ACCOUNT_INTERVAL / 60)).to_i
+      return false if interval_minutes <= 0
       last = KolMessage.where(account_id: account.id, direction: :outgoing).maximum(:occurred_at)
-      last && Time.current - last < PER_ACCOUNT_INTERVAL
+      last && Time.current - last < interval_minutes.minutes
     end
   end
 end
