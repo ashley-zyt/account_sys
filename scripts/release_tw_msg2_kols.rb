@@ -15,7 +15,7 @@ MATCH_PREFIX = 'TW_MSG2 打开发送入口失败'
 confirm = ARGV.include?('confirm')
 
 msgs = KolMessage.where(direction: :outgoing, status: :sent_failed)
-                .where("error_msg LIKE ?", "#{MATCH_PREFIX}%")
+                .where("error_msg LIKE ?", "%#{MATCH_PREFIX}%")
                 .where.not(kol_contact_id: nil)
 
 contact_ids = msgs.pluck(:kol_contact_id).uniq
