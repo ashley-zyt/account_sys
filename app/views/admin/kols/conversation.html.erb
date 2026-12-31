@@ -20,6 +20,7 @@
   .kol-actions-title { font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 8px; }
   .kol-reply-box, .kol-status-box, .kol-note-box { display: flex; flex-direction: column; gap: 8px; }
   .kol-reply-account { color: #60a5fa; font-weight: 600; }
+  .kol-reply-warning { font-size: 12px; color: #f59e0b; background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.30); border-radius: 6px; padding: 8px 10px; }
   .kol-status-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .kol-status-pill { padding: 5px 10px; font-size: 12px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.3); background: transparent; color: #cbd5e1; cursor: pointer; }
   .kol-status-pill:hover { border-color: #475569; }
@@ -91,23 +92,35 @@
   <% if @kol.replied_unprocessed? || @kol.in_conversation? %>
     <div class="kol-reply-box">
       <div class="kol-actions-title">快捷回复</div>
-      <div style="font-size: 12px; color: #94a3b8;">回复账号：<% if @reply_account %><%= link_to @reply_account.account_name, admin_account_path(@reply_account), class: "kol-reply-account", style: "color: #60a5fa; font-weight: 600;", title: account_tooltip_title(@reply_account) %><% else %><span class="kol-reply-account">未分配</span><% end %></div>
-      <div style="display: flex; gap: 6px; align-items: flex-end;">
-        <div style="flex: 1;">
-          <%= render "admin/shared/searchable_select",
-                name: "reply_template_id",
-                options: @reply_templates.map { |t| [t[:label], t[:id]] },
-                selected: nil,
-                selected_label: nil,
-                placeholder: "选择模板（可选）",
-                include_blank: "手动输入" %>
+      <div style="font-size: 12px; color: #94a3b8;">回复账号：<% if @reply_account %><%= link_to @reply_account.account_name, admin_account_path(@reply_account), class: "kol-reply-account", style: "color: #60a5fa; font-weight: 600;", title: account_tooltip_title(@reply_account) %> <span style="color: #94a3b8;">（<%= @reply_account.status %>）</span><% else %><span class="kol-reply-account">未分配</span><% end %></div>
+      <% if @reply_account.nil? || !@reply_account_usable %>
+        <div class="kol-reply-warning">
+          <% if @reply_account.nil? %>
+            回复账号未分配，无法回复。
+          <% else %>
+            回复账号「<%= @reply_account.account_name %>」当前不可用（状态：<%= @reply_account.status %><% if @reply_account.kol_sleeping? %>，风控休眠中<% end %>），无法回复。请先在账号管理恢复该账号或更换联系方式。
+          <% end %>
         </div>
-        <button type="button" class="admin-button-secondary" onclick="kolApplyTemplate(<%= @kol.id %>)">套用</button>
-      </div>
-      <textarea id="kol-reply-content" class="admin-input" rows="3" placeholder="输入回复内容"></textarea>
-      <div id="kol-reply-var-hint" style="display: none; font-size: 12px; color: #f59e0b;"></div>
+      <% else %>
+        <div style="display: flex; gap: 6px; align-items: flex-end;">
+          <div style="flex: 1;">
+            <%= render "admin/shared/searchable_select",
+                  name: "reply_template_id",
+                  options: @reply_templates.map { |t| [t[:label], t[:id]] },
+                  selected: nil,
+                  selected_label: nil,
+                  placeholder: "选择模板（可选）",
+                  include_blank: "手动输入" %>
+          </div>
+          <button type="button" class="admin-button-secondary" onclick="kolApplyTemplate(<%= @kol.id %>)">套用</button>
+        </div>
+        <textarea id="kol-reply-content" class="admin-input" rows="3" placeholder="输入回复内容"></textarea>
+        <div id="kol-reply-var-hint" style="display: none; font-size: 12px; color: #f59e0b;"></div>
+      <% end %>
       <div style="display: flex; gap: 8px;">
-        <button type="button" class="admin-button-primary" onclick="kolReply(<%= @kol.id %>)">发送回复并继续跟进</button>
+        <% if @reply_account && @reply_account_usable %>
+          <button type="button" class="admin-button-primary" onclick="kolReply(<%= @kol.id %>)">发送回复并继续跟进</button>
+        <% end %>
         <% if @kol.replied_unprocessed? %>
           <button type="button" class="admin-button-secondary" onclick="kolMarkContactObtained(<%= @kol.id %>)">达成（已获联系方式）</button>
           <button type="button" class="admin-button-secondary" onclick="kolMarkAutoReply(<%= @kol.id %>)">标记为自动回复</button>

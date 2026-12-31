@@ -146,6 +146,7 @@ class Admin::KolsController < Admin::BaseController
     end
     @reply_contact = replied_contact || @kol.current_contact
     @reply_account = @reply_contact&.last_outgoing_account || @kol.current_account
+    @reply_account_usable = reply_account_usable?(@reply_account)
     render layout: false
   end
 
@@ -378,6 +379,19 @@ class Admin::KolsController < Admin::BaseController
 
   def set_kol
     @kol = Kol.find(params[:id])
+  end
+
+  # 回复账号是否可用：
+  #   - X API 账号（934）：有有效 token 且未风控休眠即可（status 不影响 API 发送）
+  #   - 浏览器账号：状态需为「正常」、绑定浏览器（非云手机）且未风控休眠
+  def reply_account_usable?(account)
+    return false if account.nil?
+    return false if account.kol_sleeping?
+    if KolAccountAllocator.x_api_account?(account)
+      account.x_credential&.authorized?
+    else
+      account.status == "正常" && account.browser&.machine_host.present? && !account.browser&.cloud_phone?
+    end
   end
 
   def load_dictionaries
