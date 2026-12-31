@@ -14,6 +14,10 @@ class BrowserTaskResultHandler
   # 注意：ref 指向的不是本系统任务（如外部系统直接调用机器端后回传）时，不会报错，
   # 而是静默忽略并返回 success —— 这类任务本就不该由 account_sys 处理。
   def self.process(ref:, status:, message:, result: nil, screenshot_url: nil)
+    # 回调路径的 result 是 ActionController::Parameters（并非 Hash），统一转成普通 Hash，
+    # 否则下方 result.is_a?(Hash) / result['replies'] 会取不到值，导致回复/截图等结果丢失。
+    result = result.to_unsafe_h if result.is_a?(ActionController::Parameters)
+
     # 提取机器端回传的截图 URL（兼容顶层参数 + result 内嵌两种）
     shot = extract_screenshot_url(result, screenshot_url)
     # 失败且带截图 → 落一条报错截图记录（所有任务类型通用）

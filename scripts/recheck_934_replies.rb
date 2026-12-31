@@ -65,7 +65,10 @@ targets.each do |c|
 end
 puts '-' * 60
 
-exit unless PHASE_EXEC
+unless PHASE_EXEC
+  puts "以上为预览，未下发请求。加 EXEC=1 实际触发。"
+  exit
+end
 
 triggered = failed = 0
 targets.each do |c|

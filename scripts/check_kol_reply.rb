@@ -62,7 +62,11 @@ pairs.each do |c, a|
 end
 puts '-' * 60
 
-exit unless PHASE_EXEC
+unless PHASE_EXEC
+  puts "以上为预览，未下发请求。加 EXEC=1 实际触发："
+  puts "  EXEC=1 bundle exec rails runner scripts/check_kol_reply.rb CONTACTS=1215"
+  exit
+end
 exit if pairs.empty?
 
 triggered = failed = 0
