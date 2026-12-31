@@ -14,10 +14,18 @@
 #   真正下发（默认只预览）：
 #     EXEC=1 bundle exec rails runner scripts/check_kol_reply.rb IDS=494
 
-PHASE_EXEC = ENV['EXEC'] == '1'
+# 参数既支持环境变量（IDS=494 bundle exec ...）也支持命令行尾参（... IDS=494）
+def param(name)
+  v = ENV[name]
+  return v if v.present?
+  arg = ARGV.find { |a| a.start_with?("#{name}=") }
+  arg && arg.split('=', 2)[1]
+end
 
-kol_ids     = ENV['IDS'].to_s.split(/[,\s]+/).map(&:to_i).reject(&:zero?).uniq
-contact_ids = ENV['CONTACTS'].to_s.split(/[,\s]+/).map(&:to_i).reject(&:zero?).uniq
+PHASE_EXEC = param('EXEC') == '1'
+
+kol_ids     = param('IDS').to_s.split(/[,\s]+/).map(&:to_i).reject(&:zero?).uniq
+contact_ids = param('CONTACTS').to_s.split(/[,\s]+/).map(&:to_i).reject(&:zero?).uniq
 
 if contact_ids.empty? && kol_ids.empty?
   puts "请指定 IDS=KOL_id 或 CONTACTS=contact_id"

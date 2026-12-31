@@ -13,9 +13,18 @@
 #   指定 KOL： IDS=1,2,3 bundle exec rails runner scripts/recheck_934_replies.rb
 
 PINNED_ID  = KolAccountAllocator::TWITTER_PINNED_ACCOUNT_ID
-PHASE_EXEC = ENV['EXEC'] == '1'
 
-raw_ids   = ENV['IDS'].to_s
+# 参数既支持环境变量（IDS=494 bundle exec ...）也支持命令行尾参（... IDS=494）
+def param(name)
+  v = ENV[name]
+  return v if v.present?
+  arg = ARGV.find { |a| a.start_with?("#{name}=") }
+  arg && arg.split('=', 2)[1]
+end
+
+PHASE_EXEC = param('EXEC') == '1'
+
+raw_ids   = param('IDS').to_s
 BATCH_IDS = raw_ids.split(/[,\s]+/).map(&:to_i).reject(&:zero?).uniq
 
 # 1) 校验 934 是否绑定了可用浏览器（查回复已改为仅浏览器通道）
