@@ -22,13 +22,20 @@ class KolXOutreach
 
       participant_id, resolve_error = resolve_participant_id(account, contact)
       if participant_id.blank?
-        if %i[token_missing token_invalid].include?(resolve_error)
-          # 账号 token 失效（不是 @username 无效）→ 休眠账号，别停用对方联系方式
+        case resolve_error
+        when :token_missing, :token_invalid
+          # 我方问题：账号 token 失效/缺失 → 休眠账号，别停用对方联系方式
           log_send(contact, account, :failed, '账号 token 失效，无法解析对方 user_id')
           return { success: false, reason: 'account_risk', error: '账号 token 失效，无法解析对方 user_id' }
+        when :username_blank, :user_not_found
+          # 联系方式问题：对方 @username 无效/用户不存在（账号不存在）→ 停用该联系方式
+          log_send(contact, account, :failed, '无法解析对方 X user_id（@username 无效或用户不存在）')
+          return { success: false, reason: 'target_invalid', error: '无法解析对方 X user_id（@username 无效或用户不存在）' }
+        else
+          # 系统/网络问题（限流、5xx、连接异常等）：既非我方、也非对方，稍后重试
+          log_send(contact, account, :failed, '解析对方 user_id 失败（网络/系统异常）')
+          return { success: false, reason: 'x_api_error', error: '解析对方 user_id 失败（网络/系统异常）' }
         end
-        log_send(contact, account, :failed, '无法解析对方 X user_id（@username 无效或用户不存在）')
-        return { success: false, reason: 'target_invalid', error: '无法解析对方 X user_id（@username 无效或用户不存在）' }
       end
 
       resp = XApi.send_dm(access_token: token, participant_id: participant_id, text: content)
@@ -99,7 +106,10 @@ class KolXOutreach
 
       resp = XApi.user_by_username(access_token: token, username: username)
       unless XApi.success?(resp)
-        return [nil, resp[:code].to_i == 401 ? :token_invalid : :user_not_found]
+        code = resp[:code].to_i
+        return [nil, :token_invalid] if code == 401          # 我方 token 失效
+        return [nil, :error] if code == 429 || code >= 500   # 限流/服务端错误：系统/网络问题
+        return [nil, :user_not_found]                        # 404/400 等：账号不存在或 @username 无效
       end
 
       uid = resp.dig(:body, 'data', 'id').to_s

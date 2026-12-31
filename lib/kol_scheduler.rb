@@ -437,9 +437,11 @@ class KolScheduler
         kol.update!(status: :unreachable, next_action_at: nil) unless kol.has_outreachable_contacts?
         :target_invalid
       elsif result[:reason] == "target_invalid"
-        # 对方 @username 无效/用户不存在：停用该联系方式，后续不再尝试
+        # 联系方式问题：对方 @username 无效/用户不存在（账号不存在）→ 停用该联系方式并标记原因
         KolOutreachApi.apply_send_result(message, success: false, error: result[:error], reason: "network")
-        contact.update!(status: :disabled)
+        contact.update!(status: :disabled, dm_blocked_reason: :username_not_found)
+        # 若该 KOL 已没有其它可私信渠道，直接判定「无法联系」，不再重试
+        kol.update!(status: :unreachable, next_action_at: nil) unless kol.has_outreachable_contacts?
         :target_invalid
       else
         KolOutreachApi.apply_send_result(message, success: false, error: result[:error], reason: "network")
