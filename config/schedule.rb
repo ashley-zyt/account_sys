@@ -197,10 +197,11 @@ end
 
 # ==================== KOL 自动化触达与管理 ====================
 # 每小时扫描待联系/联系中队列：发消息、切换联系方式、处理监测到期
-set :output, "log/kol_scheduler.log"
-every 1.hour do
-  runner 'KolScheduler.run'
-end
+# 【临时停用 2026-12-31】暂停定时联系 KOL（KolScheduler.run），后续再恢复。
+# set :output, "log/kol_scheduler.log"
+# every 1.hour do
+#   runner 'KolScheduler.run'
+# end
 
 # 每 6 小时检查联系中的 KOL 是否回复（内部按 next_poll_at 衰减 12h/24h/72h）
 set :output, "log/kol_reply_poller.log"
