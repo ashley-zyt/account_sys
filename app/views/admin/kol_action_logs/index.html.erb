@@ -79,9 +79,11 @@
                 <% end %>
               </td>
               <td>
-                <span class="admin-label-muted">
-                  <%= log.kol&.name || "-" %>
-                </span>
+                <% if log.kol %>
+                  <%= link_to log.kol.name, admin_kol_path(log.kol), class: "admin-link-quiet", style: "color: var(--accent);" %>
+                <% else %>
+                  <span class="admin-label-muted">-</span>
+                <% end %>
               </td>
               <td>
                 <span class="admin-label-muted" title="<%= log.kol_contact&.url %>">
